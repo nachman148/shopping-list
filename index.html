@@ -240,7 +240,7 @@
             <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
               <span>🧾</span> סריקת קבלה חכמה
             </h2>
-            <p class="text-xs text-slate-500 mt-0.5">צלמו או העלו קבלה כדי לעדכן מחירים אוטומטית ולשפר את המלצת הסופר.</p>
+            <p class="text-xs text-slate-500 mt-0.5">צלמו או העלו קבלה — הסופר, התאריך והמחירים ליחידה/לק"ג יזוהו אוטומטית.</p>
           </div>
 
           <div class="grid grid-cols-2 gap-2.5">
@@ -271,7 +271,7 @@
                 <span class="text-xs font-extrabold text-emerald-800">העלה מהגלריה</span>
               </button>
             </div>
-            <div id="receipt-file-name" class="text-[11px] text-emerald-600">פענוח עם Gemini 3.8 Flash (מחיר ליחידה / לק"ג)</div>
+            <div id="receipt-file-name" class="text-[11px] text-emerald-600">פענוח עם Gemini 3.8 Flash (זיהוי חנות, תאריך ומחיר ליחידה/לק"ג)</div>
           </div>
 
           <div id="receipt-preview-wrap" class="hidden">
@@ -607,6 +607,7 @@
     const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     const normName = (s) => String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
     const parseQty = (v) => { const n = parseFloat(String(v ?? 1).replace(',', '.')); return !isNaN(n) && n > 0 ? n : 1; };
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
     function saveDemoState() {
       if (state.mode !== 'demo') return;
@@ -1282,7 +1283,6 @@
           renderAll();
           return;
         }
-        // מזהה קבוע למוצר מאגר מונע כפילות גם בלחיצה כפולה או סימון בו-זמני משני מכשירים
         const id = `act_${m.id}`;
         const payload = {
           id, masterItemId: m.id, customName: '', name: m.name, categoryId: m.categoryId,
@@ -1593,7 +1593,7 @@
     };
 
     // =========================================================================
-    // 11. לשונית 3: סריקת קבלות (Gemini 3.8 Flash + דיוק יחידה/משקל/פיקדון)
+    // 11. לשונית 3: סריקת קבלות (Gemini 3.8 Flash + זיהוי חנות ותאריך + ניסיון חוזר)
     // =========================================================================
     function compressReceiptDataUrl(dataUrl, maxDim = 1600) {
       return new Promise((resolve) => {
@@ -1646,46 +1646,141 @@
       return valid;
     }
 
+    function isRetryableGeminiError(status, message) {
+      if ([429, 500, 502, 503, 504].includes(Number(status))) return true;
+      return /high demand|overloaded|temporar|unavailable|quota|rate limit|resource exhausted|try again|failed to fetch|network/i.test(String(message || ''));
+    }
+
+    function matchDetectedStore(detectedName) {
+      const raw = normName(detectedName);
+      if (!raw) return null;
+
+      // התאמה מדויקת
+      const exact = state.stores.find(s => normName(s.name) === raw);
+      if (exact) return exact;
+
+      // כינויים נפוצים בכותרות קבלות ישראליות
+      const storeAliases = [
+        { target: ['kt', 'קי טי', 'קיי טי'], keywords: ['קי טי', 'קיטי', 'קי.טי', 'קיי טי', 'kt', 'k.t'] },
+        { target: ['יש חסד'], keywords: ['יש חסד', 'יש בשכונה', 'שופרסל יש'] },
+        { target: ['אושר עד'], keywords: ['אושר עד', 'מרב מזון'] },
+        { target: ['שפע ברכה'], keywords: ['שפע ברכה', 'שפע ברכת'] }
+      ];
+
+      for (const group of storeAliases) {
+        if (group.keywords.some(k => raw.includes(k))) {
+          const found = state.stores.find(s => group.target.some(t => normName(s.name).includes(t)));
+          if (found) return found;
+        }
+      }
+
+      // התאמה חלקית
+      const partial = state.stores.find(s => {
+        const sn = normName(s.name);
+        return sn && (raw.includes(sn) || sn.includes(raw));
+      });
+      return partial || null;
+    }
+
+    function normalizeReceiptDate(raw) {
+      const str = String(raw || '').trim();
+      if (!str) return null;
+
+      // YYYY-MM-DD
+      let m = str.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+      let y, mo, d;
+      if (m) {
+        y = Number(m[1]); mo = Number(m[2]); d = Number(m[3]);
+      } else {
+        // DD/MM/YYYY או DD.MM.YY
+        m = str.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})$/);
+        if (!m) return null;
+        d = Number(m[1]); mo = Number(m[2]); y = Number(m[3]);
+        if (y < 100) y += 2000;
+      }
+
+      if (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 2020 || y > 2035) return null;
+      return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+
     async function callGeminiReceiptApi(apiKey, mimeType, data) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const knownStoresList = state.stores.map(s => s.name).join(', ');
       const promptText = `אתה מומחה לפענוח קבלות מסופרים בישראל.
-חלץ מהקבלה שבתמונה רק את שורות המוצרים שנקנו, בפורמט JSON מערך של אובייקטים בלבד:
-[{"rawName":"שם המוצר","price":12.90,"perKg":false}]
+החזר אובייקט JSON יחיד בלבד במבנה המדויק הבא:
+{
+  "storeName": "שם הסופר מהרשימה או מהכותרת (או null אם לא ברור)",
+  "receiptDate": "YYYY-MM-DD (או null אם לא ברור)",
+  "items": [{"rawName":"שם המוצר","price":12.90,"perKg":false}]
+}
 
-כללים מחייבים לחישוב השדה price:
-1. כמות מרובה (מספר יחידות): אם נקנו כמה יחידות מאותו מוצר (למשל "3 יח' × 5.90 = 17.70", "כמות 2 סה"כ 14.00", או מבצע כמו "2 ב-15"), החזר תמיד את המחיר עבור יחידה אחת בלבד (5.90 / 7.00 / 7.50) ולא את סכום כל היחידות יחד.
-2. מוצרים לפי משקל (פירות, ירקות, בשר, דגים, עוף, גבינות במשקל, פיצוחים): אם המוצר נשקל ונמכר לפי משקל (למשל "0.732 ק"ג × 9.90 = 7.25" או משקל בגרמים), החזר בשדה price את המחיר לקילוגרם אחד (9.90) ולא את הסכום ששולם עבור 732 גרם, וסמן "perKg": true. אם המחיר לק"ג לא רשום בנפרד, חשב (הסכום ששולם חלקי המשקל בק"ג).
-3. פיקדון בקבוקים: אל תחזיר שורה נפרדת עבור "פיקדון", "פקדון" או "פיקדון בקבוק". בישראל פיקדון מופיע כשורה נפרדת אך הוא חלק ממחיר השתייה — לכן אם שורת פיקדון מופיעה מתחת למוצר שתייה, הוסף את עלות הפיקדון ליחידה אחת (לבקבוק בודד 0.30/1.20; למארז/שישייה - את סכום הפיקדון של מארז אחד) אל ה-price של אותו משקה. אם מופיעה שורת פיקדון כללית או זיכוי החזרת בקבוקים שלא ברור למי היא שייכת — התעלם ממנה.
-4. התעלם משורות סיכום, סה"כ לתשלום, מע"מ, עודף, שקיות, אמצעי תשלום או הנחות כלליות על הסל.
-5. עגל כל מחיר ל-2 ספרות אחרי הנקודה. החזר מערך JSON בלבד.`;
+כללים לזיהוי חנות ותאריך:
+- רשימת הסופרים המוכרים למשתמש: [${knownStoresList}]. אם כותרת הקבלה תואמת לאחד מהם (למשל "קי טי יבוא ושיווק" / "קיטי מרקט" -> "KT", "מרב מזון כל" -> "אושר עד", "יש חסד" -> "יש חסד", "שפע ברכה" -> "שפע ברכה"), החזר ב-storeName את השם המדויק מתוך הרשימה. אחרת החזר את שם העסק המרכזי מראש הקבלה.
+- חלץ ב-receiptDate את תאריך הקנייה מהקבלה בפורמט YYYY-MM-DD (שים לב שבישראל התאריך בקבלה כתוב יום/חודש/שנה, למשל 26/12/2026 -> 2026-12-26).
 
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{
-            role: 'user',
-            parts: [
-              { text: promptText },
-              { inlineData: { mimeType, data } }
-            ]
-          }],
-          generationConfig: { responseMimeType: 'application/json' }
-        })
-      });
-      const json = await res.json();
+כללים מחייבים לחישוב השדה price בכל פריט ב-items:
+1. כמות מרובה (מספר יחידות): אם נקנו כמה יחידות מאותו מוצר (למשל "3 יח' × 5.90 = 17.70", "6 יחידה X 12.70 = 76.20", "כמות 2 סה"כ 14.00", או מבצע כמו "2 ב-15"), החזר תמיד את המחיר עבור יחידה/מארז אחד בלבד (5.90 / 12.70 / 7.00 / 7.50) ולא את סכום כל היחידות יחד. אם אותו מוצר מופיע בכמה שורות נפרדות באותה קבלה באותו מחיר, החזר אותו פעם אחת בלבד.
+2. מוצרים לפי משקל (פירות, ירקות, בשר, דגים, עוף, גבינות במשקל, פיצוחים): אם המוצר נשקל ונמכר לפי משקל (למשל "0.732 ק"ג × 9.90 = 7.25" או "0.52 ק"ג X 16.90"), החזר בשדה price את המחיר לקילוגרם אחד (9.90 / 16.90) ולא את הסכום ששולם עבור המשקל החלקי, וסמן "perKg": true. אם המחיר לק"ג לא רשום בנפרד, חשב (הסכום ששולם חלקי המשקל בק"ג).
+3. פיקדון בקבוקים: אל תחזיר שורה נפרדת עבור "פיקדון", "פקדון" או "פיקדון בקבוק". בישראל פיקדון מופיע כשורה נפרדת מתחת למשקה אך הוא חלק ממחיר המוצר — לכן חלק את סכום שורת הפיקדון במספר היחידות/מארזים של המשקה שמעליה והוסף את התוצאה למחיר היחידה של אותו משקה (למשל: 6 מארזים ב-12.70 ומעליהם/מתחתם פיקדון 36×0.30=10.80 -> תוספת 1.80 למארז -> 14.50; מארז אחד ב-44.10 + פיקדון 1.80 -> 45.90; בקבוק בודד + 0.30). אם מופיעה שורת פיקדון כללית או זיכוי החזרת בקבוקים שלא ברור למי היא שייכת — התעלם ממנה.
+4. התעלם משורות סיכום, סה"כ לתשלום, מע"מ, עודף, שקיות/שקית קופה, אמצעי תשלום או הנחות כלליות על הסל.
+5. עגל כל מחיר ל-2 ספרות אחרי הנקודה. החזר JSON תקני בלבד.`;
+
+      let res;
+      try {
+        res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              role: 'user',
+              parts: [
+                { text: promptText },
+                { inlineData: { mimeType, data } }
+              ]
+            }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+      } catch (netErr) {
+        const err = new Error(netErr?.message || 'שגיאת רשת');
+        err.status = 0;
+        err.retryable = true;
+        throw err;
+      }
+
+      const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(json?.error?.message || `HTTP ${res.status}`);
+        const msg = json?.error?.message || `HTTP ${res.status}`;
+        const err = new Error(msg);
+        err.status = res.status;
+        err.retryable = isRetryableGeminiError(res.status, msg);
+        throw err;
       }
       const parts = json?.candidates?.[0]?.content?.parts || [];
       const textPart = [...parts].reverse().find(p => !p.thought && p.text) || parts.find(p => p.text);
       const rawText = textPart?.text;
-      if (!rawText) throw new Error(json?.error?.message || 'לא התקבל פלט מהמודל');
+      if (!rawText) {
+        const err = new Error(json?.error?.message || 'לא התקבל פלט מהמודל');
+        err.status = res.status;
+        err.retryable = true;
+        throw err;
+      }
       const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
       const parsed = JSON.parse(cleaned);
-      if (Array.isArray(parsed)) return parsed;
-      const nested = Object.values(parsed || {}).find(v => Array.isArray(v));
-      if (nested) return nested;
+
+      if (Array.isArray(parsed)) {
+        return { storeName: null, receiptDate: null, items: parsed };
+      }
+      if (parsed && typeof parsed === 'object') {
+        const items = Array.isArray(parsed.items)
+          ? parsed.items
+          : (Object.values(parsed).find(v => Array.isArray(v)) || []);
+        return {
+          storeName: parsed.storeName || null,
+          receiptDate: parsed.receiptDate || null,
+          items
+        };
+      }
       throw new Error('פורמט תשובה לא תקין מהמודל');
     }
 
@@ -1737,26 +1832,69 @@
         const mimeType = m ? m[1] : 'image/jpeg';
         const data = m ? m[2] : '';
 
-        let parsed = null;
+        let result = null;
         let lastErr = null;
         let usedBackup = false;
 
-        for (let i = 0; i < keys.length; i++) {
-          try {
-            if (i > 0) {
-              btn.textContent = `⏳ עובר למפתח גיבוי (${keys[i].label})...`;
-              usedBackup = true;
+        // מנגנון ניסיון חוזר עם השהיה מדורגת (Exponential Backoff) + מעבר למפתח גיבוי
+        const retryDelaysMs = [0, 3000, 6000];
+        let activeKeys = [...keys];
+
+        for (let round = 0; round < retryDelaysMs.length && !result && activeKeys.length; round++) {
+          if (retryDelaysMs[round] > 0) {
+            const totalSec = Math.ceil(retryDelaysMs[round] / 1000);
+            for (let sec = totalSec; sec > 0; sec--) {
+              btn.textContent = `⏳ עומס בשרת, מנסה שוב בעוד ${sec} שנ' (${round + 1}/${retryDelaysMs.length})...`;
+              await sleep(1000);
             }
-            parsed = await callGeminiReceiptApi(keys[i].key, mimeType, data);
-            break;
-          } catch (err) {
-            lastErr = err;
           }
+
+          const nextActiveKeys = [];
+          for (let i = 0; i < activeKeys.length; i++) {
+            const kObj = activeKeys[i];
+            try {
+              if (i > 0) {
+                btn.textContent = `⏳ עובר למפתח גיבוי (${kObj.label})...`;
+                usedBackup = true;
+              } else {
+                btn.textContent = round === 0 ? '⏳ מפענח קבלה...' : `⏳ מפענח קבלה (ניסיון ${round + 1}/${retryDelaysMs.length})...`;
+              }
+              result = await callGeminiReceiptApi(kObj.key, mimeType, data);
+              break;
+            } catch (err) {
+              lastErr = err;
+              if (err.retryable) {
+                nextActiveKeys.push(kObj);
+                if (i < activeKeys.length - 1) await sleep(800);
+              }
+            }
+          }
+
+          activeKeys = nextActiveKeys;
+          if (!lastErr?.retryable) break;
         }
 
-        if (!parsed) throw lastErr || new Error('הפענוח נכשל');
+        if (!result) throw lastErr || new Error('הפענוח נכשל');
 
-        state.draftRows = parsed.map(r => ({
+        // זיהוי אוטומטי של חנות ועדכון התפריט
+        const detectedDetails = [];
+        const matchedStore = matchDetectedStore(result.storeName);
+        if (matchedStore) {
+          const storeSel = document.getElementById('scan-store-select');
+          if (storeSel) storeSel.value = matchedStore.id;
+          detectedDetails.push(matchedStore.name);
+        }
+
+        // זיהוי אוטומטי של תאריך קנייה ועדכון השדה
+        const detectedDate = normalizeReceiptDate(result.receiptDate);
+        if (detectedDate) {
+          const dateInp = document.getElementById('scan-date-input');
+          if (dateInp) dateInp.value = detectedDate;
+          const [y, mo, d] = detectedDate.split('-');
+          detectedDetails.push(`${d}.${mo}.${y}`);
+        }
+
+        state.draftRows = (result.items || []).map(r => ({
           id: uid('dr'),
           rawName: String(r.rawName || '').trim(),
           price: Number(r.price) || 0,
@@ -1764,11 +1902,16 @@
           masterItemId: autoMatchMaster(r.rawName)
         }));
         renderDraftRows();
+
+        const metaText = detectedDetails.length ? ` (${detectedDetails.join(' • ')})` : '';
         showToast(usedBackup
-          ? `זוהו ${state.draftRows.length} שורות (בוצע דרך מפתח הגיבוי)!`
-          : `זוהו ${state.draftRows.length} שורות מהקבלה!`);
+          ? `זוהו ${state.draftRows.length} שורות${metaText} דרך מפתח הגיבוי!`
+          : `זוהו ${state.draftRows.length} שורות מהקבלה${metaText}!`, 'success', 4000);
       } catch (err) {
-        showToast(`שגיאה בפענוח: ${err.message}`, 'error', 4500);
+        const friendly = err?.retryable
+          ? 'השרתים של Google עדיין בעומס אחרי 3 ניסיונות. נסה שוב בעוד דקה.'
+          : (err?.message || 'שגיאה לא ידועה');
+        showToast(`שגיאה בפענוח: ${friendly}`, 'error', 5000);
       } finally {
         btn.disabled = false;
         btn.textContent = '✨ פענח קבלה עם AI';
