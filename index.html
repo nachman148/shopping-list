@@ -240,7 +240,7 @@
             <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
               <span>🧾</span> סריקת קבלה חכמה
             </h2>
-            <p class="text-xs text-slate-500 mt-0.5">צלמו קבלה כדי לעדכן מחירים אוטומטית ולשפר את המלצת הסופר.</p>
+            <p class="text-xs text-slate-500 mt-0.5">צלמו או העלו קבלה כדי לעדכן מחירים אוטומטית ולשפר את המלצת הסופר.</p>
           </div>
 
           <div class="grid grid-cols-2 gap-2.5">
@@ -257,12 +257,22 @@
             </div>
           </div>
 
-          <label class="block border-2 border-dashed border-emerald-300 bg-emerald-50/60 hover:bg-emerald-50 rounded-2xl p-4 text-center cursor-pointer transition">
-            <input type="file" id="receipt-file-input" accept="image/*" capture="environment" class="hidden" onchange="handleReceiptFileChange(event)">
-            <div class="text-3xl mb-1">📸</div>
-            <div class="text-sm font-extrabold text-emerald-800">צלם או בחר תמונת קבלה</div>
-            <div id="receipt-file-name" class="text-[11px] text-emerald-600 mt-0.5">פענוח עם Gemini 2.5 Flash (מפתחות מההגדרות)</div>
-          </label>
+          <!-- צילום או העלאה מהגלריה -->
+          <div class="border-2 border-dashed border-emerald-300 bg-emerald-50/60 rounded-2xl p-3.5 text-center space-y-2.5">
+            <input type="file" id="receipt-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleReceiptFileChange(event)">
+            <input type="file" id="receipt-gallery-input" accept="image/*" class="hidden" onchange="handleReceiptFileChange(event)">
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="document.getElementById('receipt-camera-input').click()" class="bg-white hover:bg-emerald-50 active:scale-[0.98] border border-emerald-200 rounded-xl py-3 px-2 flex flex-col items-center justify-center gap-1 shadow-sm transition">
+                <span class="text-2xl leading-none">📸</span>
+                <span class="text-xs font-extrabold text-emerald-800">צלם קבלה</span>
+              </button>
+              <button type="button" onclick="document.getElementById('receipt-gallery-input').click()" class="bg-white hover:bg-emerald-50 active:scale-[0.98] border border-emerald-200 rounded-xl py-3 px-2 flex flex-col items-center justify-center gap-1 shadow-sm transition">
+                <span class="text-2xl leading-none">🖼️</span>
+                <span class="text-xs font-extrabold text-emerald-800">העלה מהגלריה</span>
+              </button>
+            </div>
+            <div id="receipt-file-name" class="text-[11px] text-emerald-600">פענוח עם Gemini 3.8 Flash (מחיר ליחידה / לק"ג)</div>
+          </div>
 
           <div id="receipt-preview-wrap" class="hidden">
             <img id="receipt-preview-img" src="" alt="תצוגה מקדימה" class="w-full max-h-52 object-contain rounded-xl border border-slate-200 bg-slate-50">
@@ -314,109 +324,116 @@
       </section>
 
       <!-- =====================================================================
-           לשונית 4: הגדרות וסופרים
+           לשונית 4: הגדרות וסופרים (הכול סגור באקורדיון כברירת מחדל)
            ===================================================================== -->
-      <section id="tab-settings" class="tab-view hidden space-y-3">
+      <section id="tab-settings" class="tab-view hidden space-y-2.5">
 
         <!-- כרטיס חשבון מחובר + כינוי מקומי -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
-          <h2 class="text-sm font-extrabold text-slate-900">👤 חשבון וזהות</h2>
-          <div id="account-card" class="flex items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-3"></div>
-          <div>
-            <div class="text-xs font-bold text-slate-600 mb-1.5">כינוי במכשיר זה (להתראות בסופר):</div>
-            <div class="grid grid-cols-2 gap-2">
-              <button id="nick-btn-nachman" onclick="setNickname('נחמן')" class="py-2.5 rounded-xl border-2 font-extrabold text-sm transition">👨🏻 נחמן</button>
-              <button id="nick-btn-ruti" onclick="setNickname('רותי')" class="py-2.5 rounded-xl border-2 font-extrabold text-sm transition">👩🏻 רותי</button>
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <button type="button" onclick="toggleSettingsSection('sec-account')" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition">
+            <span class="text-sm font-extrabold text-slate-900">👤 חשבון וזהות</span>
+            <svg id="sec-account-chevron" class="w-5 h-5 text-slate-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div id="sec-account-body" class="hidden border-t border-slate-100 p-4 pt-3 space-y-3">
+            <div id="account-card" class="flex items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-3"></div>
+            <div>
+              <div class="text-xs font-bold text-slate-600 mb-1.5">כינוי במכשיר זה (להתראות בסופר):</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="nick-btn-nachman" onclick="setNickname('נחמן')" class="py-2.5 rounded-xl border-2 font-extrabold text-sm transition">👨🏻 נחמן</button>
+                <button id="nick-btn-ruti" onclick="setNickname('רותי')" class="py-2.5 rounded-xl border-2 font-extrabold text-sm transition">👩🏻 רותי</button>
+              </div>
             </div>
           </div>
         </div>
 
         <!-- ניהול סופרים דינמי -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
-          <h2 class="text-sm font-extrabold text-slate-900">🏪 ניהול סופרים</h2>
-          <div id="settings-stores-list" class="space-y-2"></div>
-          <div class="flex gap-2">
-            <input type="text" id="new-store-input" placeholder="שם סופר חדש..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-            <button onclick="addStoreFromSettings()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-sm transition">הוסף</button>
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <button type="button" onclick="toggleSettingsSection('sec-stores')" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition">
+            <span class="text-sm font-extrabold text-slate-900">🏪 ניהול סופרים</span>
+            <svg id="sec-stores-chevron" class="w-5 h-5 text-slate-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div id="sec-stores-body" class="hidden border-t border-slate-100 p-4 pt-3 space-y-3">
+            <div id="settings-stores-list" class="space-y-2"></div>
+            <div class="flex gap-2">
+              <input type="text" id="new-store-input" placeholder="שם סופר חדש..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <button onclick="addStoreFromSettings()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-sm transition">הוסף</button>
+            </div>
           </div>
         </div>
 
         <!-- מפתחות Gemini API בענן לפי משתמש + גיבוי אוטומטי -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
-          <div>
-            <h2 class="text-sm font-extrabold text-slate-900">🔑 מפתחות Gemini API בענן (לסריקת קבלות)</h2>
-            <p class="text-[11px] text-slate-500 leading-relaxed mt-0.5">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <button type="button" onclick="toggleSettingsSection('sec-keys')" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition">
+            <span class="text-sm font-extrabold text-slate-900">🔑 מפתחות Gemini API בענן</span>
+            <svg id="sec-keys-chevron" class="w-5 h-5 text-slate-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div id="sec-keys-body" class="hidden border-t border-slate-100 p-4 pt-3 space-y-3">
+            <p class="text-[11px] text-slate-500 leading-relaxed">
               נשמר מאובטח ב-Firestore (גישה רק למיילים המורשים). האפליקציה בוחרת אוטומטית את המפתח שלך ועוברת לשני כגיבוי בעת עומס.
             </p>
-          </div>
 
-          <!-- מפתח נחמן -->
-          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-extrabold text-slate-800">👨🏻 נחמן</span>
-              <button type="button" onclick="assignMyEmail('nachman')" class="text-[11px] font-bold text-emerald-700 hover:underline">שייך למייל שלי</button>
+            <!-- מפתח נחמן -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-slate-800">👨🏻 נחמן</span>
+                <button type="button" onclick="assignMyEmail('nachman')" class="text-[11px] font-bold text-emerald-700 hover:underline">שייך למייל שלי</button>
+              </div>
+              <input type="email" id="key-nachman-email" placeholder="מייל גוגל של נחמן" dir="ltr" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <input type="password" id="key-nachman-api" placeholder="מפתח API של נחמן" dir="ltr" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
             </div>
-            <input type="email" id="key-nachman-email" placeholder="מייל גוגל של נחמן" dir="ltr" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
-            <input type="password" id="key-nachman-api" placeholder="מפתח API של נחמן (AIza...)" dir="ltr" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
-          </div>
 
-          <!-- מפתח רותי -->
-          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-extrabold text-slate-800">👩🏻 רותי</span>
-              <button type="button" onclick="assignMyEmail('ruti')" class="text-[11px] font-bold text-emerald-700 hover:underline">שייך למייל שלי</button>
+            <!-- מפתח רותי -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-slate-800">👩🏻 רותי</span>
+                <button type="button" onclick="assignMyEmail('ruti')" class="text-[11px] font-bold text-emerald-700 hover:underline">שייך למייל שלי</button>
+              </div>
+              <input type="email" id="key-ruti-email" placeholder="מייל גוגל של רותי" dir="ltr" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <input type="password" id="key-ruti-api" placeholder="מפתח API של רותי" dir="ltr" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
             </div>
-            <input type="email" id="key-ruti-email" placeholder="מייל גוגל של רותי" dir="ltr" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
-            <input type="password" id="key-ruti-api" placeholder="מפתח API של רותי (AIza...)" dir="ltr" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
-          </div>
 
-          <div id="keys-test-status" class="hidden text-xs font-bold rounded-xl px-3 py-2 bg-slate-50 border border-slate-200 text-slate-700"></div>
+            <div id="keys-test-status" class="hidden text-xs font-bold rounded-xl px-3 py-2 bg-slate-50 border border-slate-200 text-slate-700"></div>
 
-          <div class="flex gap-2">
-            <button onclick="saveCloudAiKeys()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl shadow-sm transition">
-              💾 שמור מפתחות בענן
-            </button>
-            <button id="btn-test-keys" onclick="testCloudAiKeys()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-2.5 px-4 rounded-xl transition">
-              בדוק מפתחות
-            </button>
-          </div>
-        </div>
-
-        <!-- אייקון אפליקציה למסך הבית -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2.5">
-          <h2 class="text-sm font-extrabold text-slate-900">📱 אייקון למסך הבית</h2>
-          <div class="flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-              <img id="settings-icon-preview" alt="אייקון האפליקציה" class="w-12 h-12 rounded-2xl shadow-sm border border-emerald-200 shrink-0">
-              <p class="text-[11px] text-slate-500 leading-relaxed">
-                להצגת האייקון באנדרואיד, הורד את <b>icon.png</b> והעלה אותו ל-GitHub ליד <span dir="ltr">index.html</span>.
-              </p>
+            <div class="flex gap-2">
+              <button onclick="saveCloudAiKeys()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl shadow-sm transition">
+                💾 שמור מפתחות בענן
+              </button>
+              <button id="btn-test-keys" onclick="testCloudAiKeys()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-2.5 px-4 rounded-xl transition">
+                בדוק מפתחות
+              </button>
             </div>
-            <button onclick="downloadAppIconPng()" class="shrink-0 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-extrabold px-3 py-2 rounded-xl transition">
-              הורד PNG
-            </button>
           </div>
         </div>
 
         <!-- התראות -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2.5">
-          <h2 class="text-sm font-extrabold text-slate-900">🔔 התראות וצלילים</h2>
-          <div class="flex gap-2">
-            <button onclick="requestNotifPermission()" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold py-2.5 px-3 rounded-xl transition">
-              אשר התראות דפדפן
-            </button>
-            <button onclick="testLiveAlert()" class="flex-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-bold py-2.5 px-3 rounded-xl transition">
-              בדוק התראה וצליל
-            </button>
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <button type="button" onclick="toggleSettingsSection('sec-notifs')" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition">
+            <span class="text-sm font-extrabold text-slate-900">🔔 התראות וצלילים</span>
+            <svg id="sec-notifs-chevron" class="w-5 h-5 text-slate-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div id="sec-notifs-body" class="hidden border-t border-slate-100 p-4 pt-3">
+            <div class="flex gap-2">
+              <button onclick="requestNotifPermission()" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold py-2.5 px-3 rounded-xl transition">
+                אשר התראות דפדפן
+              </button>
+              <button onclick="testLiveAlert()" class="flex-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-bold py-2.5 px-3 rounded-xl transition">
+                בדוק התראה וצליל
+              </button>
+            </div>
           </div>
         </div>
 
         <!-- אזור פעולות מתקדמות (מוגן באישור כפול) -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-rose-200 space-y-2.5">
-          <h2 class="text-sm font-extrabold text-rose-700">⚠️ פעולות מתקדמות</h2>
-          <button onclick="openClearAllStep1()" class="w-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-extrabold py-2.5 rounded-xl transition">
-            נקה את כל הרשימה הפעילה (אישור כפול)
+        <div class="bg-white rounded-2xl shadow-sm border border-rose-200 overflow-hidden">
+          <button type="button" onclick="toggleSettingsSection('sec-danger')" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-rose-50/40 transition">
+            <span class="text-sm font-extrabold text-rose-700">⚠️ פעולות מתקדמות</span>
+            <svg id="sec-danger-chevron" class="w-5 h-5 text-rose-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
           </button>
+          <div id="sec-danger-body" class="hidden border-t border-rose-100 p-4 pt-3">
+            <button onclick="openClearAllStep1()" class="w-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-extrabold py-2.5 rounded-xl transition">
+              נקה את כל הרשימה הפעילה (אישור כפול)
+            </button>
+          </div>
         </div>
       </section>
     </main>
@@ -455,136 +472,6 @@
       <div id="modal-body"></div>
     </div>
   </div>
-
-  <!-- =========================================================================
-       יצירת אייקון PNG 512x512 + גיבוי אוטומטי ל-Manifest ו-Apple Touch Icon
-       ========================================================================= -->
-  <script>
-    function generateAppIconDataUrl(size = 512) {
-      const c = document.createElement('canvas');
-      c.width = size;
-      c.height = size;
-      const ctx = c.getContext('2d');
-      const s = size / 512;
-      ctx.scale(s, s);
-
-      // רקע ירוק אמרלד מעוגל
-      const grad = ctx.createLinearGradient(0, 0, 512, 512);
-      grad.addColorStop(0, '#10b981');
-      grad.addColorStop(1, '#047857');
-      ctx.fillStyle = grad;
-      const r = 112;
-      ctx.beginPath();
-      ctx.moveTo(r, 0);
-      ctx.lineTo(512 - r, 0);
-      ctx.quadraticCurveTo(512, 0, 512, r);
-      ctx.lineTo(512, 512 - r);
-      ctx.quadraticCurveTo(512, 512, 512 - r, 512);
-      ctx.lineTo(r, 512);
-      ctx.quadraticCurveTo(0, 512, 0, 512 - r);
-      ctx.lineTo(0, r);
-      ctx.quadraticCurveTo(0, 0, r, 0);
-      ctx.closePath();
-      ctx.fill();
-
-      // גוף סל הקניות
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 26;
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(124, 220);
-      ctx.lineTo(388, 220);
-      ctx.lineTo(360, 368);
-      ctx.quadraticCurveTo(354, 394, 328, 394);
-      ctx.lineTo(184, 394);
-      ctx.quadraticCurveTo(158, 394, 152, 368);
-      ctx.closePath();
-      ctx.stroke();
-
-      // ידיות הסל
-      ctx.lineWidth = 24;
-      ctx.beginPath();
-      ctx.moveTo(178, 220);
-      ctx.lineTo(230, 132);
-      ctx.moveTo(334, 220);
-      ctx.lineTo(282, 132);
-      ctx.stroke();
-
-      // עיגול לבן + סימן V
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(356, 348, 64, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = '#059669';
-      ctx.lineWidth = 18;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      ctx.moveTo(328, 348);
-      ctx.lineTo(348, 368);
-      ctx.lineTo(386, 326);
-      ctx.stroke();
-
-      return c.toDataURL('image/png');
-    }
-
-    (function setupAppIconAndManifest() {
-      const icon512 = generateAppIconDataUrl(512);
-      const icon192 = generateAppIconDataUrl(192);
-      window.__APP_ICON_512__ = icon512;
-
-      const preview = document.getElementById('settings-icon-preview');
-      if (preview) preview.src = icon192;
-
-      // אם icon.png עדיין לא הועלה ל-GitHub, מפעיל אוטומטית את ה-PNG שנוצר
-      fetch('./icon.png', { method: 'HEAD' }).then(res => {
-        if (!res.ok) {
-          const appleLink = document.getElementById('app-apple-icon');
-          if (appleLink) appleLink.href = icon192;
-        }
-      }).catch(() => {
-        const appleLink = document.getElementById('app-apple-icon');
-        if (appleLink) appleLink.href = icon192;
-      });
-
-      // אם manifest.json עדיין לא הועלה ל-GitHub, מפעיל מניפסט דינמי כגיבוי
-      fetch('./manifest.json', { method: 'HEAD' }).then(res => {
-        if (!res.ok) injectFallbackManifest(icon192, icon512);
-      }).catch(() => injectFallbackManifest(icon192, icon512));
-
-      function injectFallbackManifest(i192, i512) {
-        const manifest = {
-          name: "רשימת הקניות של נחמן ורותי",
-          short_name: "הקניות שלנו",
-          start_url: "./",
-          display: "standalone",
-          background_color: "#f8fafc",
-          theme_color: "#059669",
-          dir: "rtl",
-          lang: "he",
-          icons: [
-            { src: i192, sizes: "192x192", type: "image/png" },
-            { src: i512, sizes: "512x512", type: "image/png" }
-          ]
-        };
-        const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
-        const link = document.getElementById('app-manifest-link');
-        if (link) link.href = URL.createObjectURL(blob);
-      }
-    })();
-
-    window.downloadAppIconPng = () => {
-      const url = window.__APP_ICON_512__ || generateAppIconDataUrl(512);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'icon.png';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    };
-  </script>
 
   <!-- =========================================================================
        Firebase Modular SDK v11.6.0 + לוגיקת האפליקציה המלאה
@@ -707,7 +594,7 @@
       priceHistory: [],
       session: { active: false, shopperName: '', shopperEmail: '', storeId: '', storeName: '', startedAt: 0 },
       aiKeys: { nachmanEmail: '', nachmanKey: '', rutiEmail: '', rutiKey: '' },
-      openCats: { cat_1: true },
+      openCats: {},
       draftRows: [],
       receiptDataUrl: null
     };
@@ -718,6 +605,7 @@
 
     const uid = (p = 'id') => `${p}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    const normName = (s) => String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
     const parseQty = (v) => { const n = parseFloat(String(v ?? 1).replace(',', '.')); return !isNaN(n) && n > 0 ? n : 1; };
 
     function saveDemoState() {
@@ -853,13 +741,11 @@
       state.mode = 'firebase';
       state.user = user;
 
-      // ניחוש כינוי ראשוני אם לא הוגדר
       if (!localStorage.getItem(NICKNAME_STORAGE) && user.displayName) {
         if (user.displayName.includes('רותי')) state.nickname = 'רותי';
       }
 
       try {
-        // בדיקה וזריעה ראשונית של meta/catalog
         const catalogRef = doc(db, 'meta', 'catalog');
         const catalogSnap = await getDoc(catalogRef);
         if (!catalogSnap.exists()) {
@@ -869,7 +755,6 @@
 
         showAppShell();
 
-        // האזנה ל-meta/catalog
         unsubscribers.push(onSnapshot(catalogRef, (snap) => {
           if (snap.exists()) {
             const d = snap.data();
@@ -882,7 +767,6 @@
           if (err.code === 'permission-denied') handleFirestorePermissionError();
         }));
 
-        // האזנה ל-meta/session
         unsubscribers.push(onSnapshot(doc(db, 'meta', 'session'), (snap) => {
           if (snap.exists()) {
             state.session = snap.data();
@@ -894,7 +778,6 @@
           if (err.code === 'permission-denied') handleFirestorePermissionError();
         }));
 
-        // האזנה ל-meta/aiKeys (שמירת 2 מפתחות Gemini בענן לפי משתמש)
         unsubscribers.push(onSnapshot(doc(db, 'meta', 'aiKeys'), (snap) => {
           if (snap.exists()) {
             const d = snap.data();
@@ -912,7 +795,6 @@
           if (err.code === 'permission-denied') handleFirestorePermissionError();
         }));
 
-        // האזנה ל-activeList + התראה חיה בזמן אמת
         unsubscribers.push(onSnapshot(collection(db, 'activeList'), (snap) => {
           const next = snap.docs.map(d => ({ id: d.id, ...d.data() }));
 
@@ -941,7 +823,6 @@
           if (err.code === 'permission-denied') handleFirestorePermissionError();
         }));
 
-        // האזנה ל-priceHistory
         unsubscribers.push(onSnapshot(collection(db, 'priceHistory'), (snap) => {
           state.priceHistory = snap.docs.map(d => ({ id: d.id, ...d.data() }))
             .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
@@ -959,7 +840,6 @@
       }
     }
 
-    // בדיקת תוצאת redirect בטעינה + מעקב מצב התחברות
     getRedirectResult(auth).catch(handleAuthError);
     onAuthStateChanged(auth, (user) => {
       if (user) {
@@ -1061,8 +941,16 @@
     }
 
     // =========================================================================
-    // 7. ניווט וכינוי
+    // 7. ניווט, כינוי ואקורדיון הגדרות
     // =========================================================================
+    window.toggleSettingsSection = (secId) => {
+      const body = document.getElementById(`${secId}-body`);
+      const chev = document.getElementById(`${secId}-chevron`);
+      if (!body) return;
+      const isHidden = body.classList.toggle('hidden');
+      if (chev) chev.classList.toggle('rotate-180', !isHidden);
+    };
+
     window.switchTab = (tab) => {
       state.activeTab = tab;
       document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
@@ -1120,9 +1008,10 @@
     function getCheapestStoreForItem(masterItemId) {
       let best = null;
       state.stores.forEach(s => {
-        const p = getLatestPriceForStore(masterItemId, s.id);
+        const rec = state.priceHistory.find(p => p.masterItemId === masterItemId && p.storeId === s.id);
+        const p = rec ? Number(rec.price) : null;
         if (p !== null && (!best || p < best.price)) {
-          best = { storeId: s.id, storeName: s.name, price: p };
+          best = { storeId: s.id, storeName: s.name, price: p, perKg: !!rec.perKg };
         }
       });
       return best;
@@ -1359,7 +1248,7 @@
                           ${entry.isOneTime ? `<span class="bg-sky-100 text-sky-700 text-[10px] font-bold px-1.5 py-0.5 rounded-md">חד-פעמי</span>` : ''}
                         </div>
                         ${entry.note ? `<div class="text-xs text-emerald-700 font-medium mt-0.5 truncate">📝 ${esc(entry.note)}</div>` : ''}
-                        ${cheapest && !entry.isChecked ? `<div class="text-[10px] text-slate-500 mt-0.5">הכי זול: <b class="text-emerald-700">${esc(cheapest.storeName)} ₪${cheapest.price.toFixed(2)}</b></div>` : ''}
+                        ${cheapest && !entry.isChecked ? `<div class="text-[10px] text-slate-500 mt-0.5">הכי זול: <b class="text-emerald-700">${esc(cheapest.storeName)} ₪${cheapest.price.toFixed(2)}${cheapest.perKg ? '/ק"ג' : ''}</b></div>` : ''}
                       </div>
                     </button>
                     <button onclick="openQtyNoteModal('${entry.id}')" title="ערוך כמות/הערה" class="shrink-0 w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-sm">✎</button>
@@ -1371,7 +1260,7 @@
     }
 
     // =========================================================================
-    // 10. לשונית 2: בניית רשימה (אקורדיון + עריכת מאגר)
+    // 10. לשונית 2: בניית רשימה (אקורדיון + מניעת כפילויות + עריכת מאגר)
     // =========================================================================
     window.toggleCat = (catId) => { state.openCats[catId] = !state.openCats[catId]; renderBuildTab(); };
     window.toggleAllCategories = () => {
@@ -1385,8 +1274,16 @@
       if (!m) return;
 
       if (checked) {
-        if (state.activeList.some(a => a.masterItemId === masterId)) return;
-        const id = uid('act');
+        const dup = state.activeList.find(a =>
+          a.masterItemId === masterId || normName(a.name || a.customName) === normName(m.name)
+        );
+        if (dup) {
+          showToast(`"${m.name}" כבר נמצא ברשימה הפעילה`, 'info');
+          renderAll();
+          return;
+        }
+        // מזהה קבוע למוצר מאגר מונע כפילות גם בלחיצה כפולה או סימון בו-זמני משני מכשירים
+        const id = `act_${m.id}`;
         const payload = {
           id, masterItemId: m.id, customName: '', name: m.name, categoryId: m.categoryId,
           quantity: 1, note: '', isChecked: false, isOneTime: false,
@@ -1400,12 +1297,15 @@
           renderAll();
         }
       } else {
-        const existing = state.activeList.find(a => a.masterItemId === masterId);
-        if (!existing) return;
+        const matches = state.activeList.filter(a => a.masterItemId === masterId);
+        if (!matches.length) return;
         if (state.mode === 'firebase') {
-          await deleteDoc(doc(db, 'activeList', existing.id));
+          const batch = writeBatch(db);
+          matches.forEach(item => batch.delete(doc(db, 'activeList', item.id)));
+          await batch.commit();
         } else {
-          state.activeList = state.activeList.filter(a => a.id !== existing.id);
+          const ids = new Set(matches.map(x => x.id));
+          state.activeList = state.activeList.filter(a => !ids.has(a.id));
           saveDemoState();
           renderAll();
         }
@@ -1546,6 +1446,10 @@
     window.submitOneTime = async () => {
       const name = document.getElementById('ot-name').value.trim();
       if (!name) return showToast('נא להזין שם פריט', 'error');
+      const dup = state.activeList.find(a => normName(a.name || a.customName) === normName(name));
+      if (dup) {
+        return showToast(`"${name}" כבר נמצא ברשימה הפעילה!`, 'alert');
+      }
       const id = uid('ot');
       const payload = {
         id, masterItemId: null, customName: name, name,
@@ -1595,6 +1499,10 @@
       const categoryId = document.getElementById('nm-cat').value;
       const addActive = document.getElementById('nm-active').checked;
       if (!name) return showToast('נא להזין שם מוצר', 'error');
+      const existingMaster = state.masterItems.find(m => normName(m.name) === normName(name));
+      if (existingMaster) {
+        return showToast(`"${name}" כבר קיים במאגר הקבוע`, 'alert');
+      }
       const mId = uid('m');
       state.masterItems.push({ id: mId, name, categoryId, aliases: [] });
       state.openCats[categoryId] = true;
@@ -1607,6 +1515,9 @@
     window.submitNewCat = async () => {
       const name = document.getElementById('nc-name').value.trim();
       if (!name) return showToast('נא להזין שם קטגוריה', 'error');
+      if (state.categories.some(c => normName(c.name) === normName(name))) {
+        return showToast(`הקטגוריה "${name}" כבר קיימת`, 'alert');
+      }
       const cId = uid('cat');
       state.categories.push({ id: cId, name, order: state.categories.length });
       state.openCats[cId] = true;
@@ -1632,6 +1543,9 @@
     window.saveEditMaster = async (id) => {
       const name = document.getElementById('em-name').value.trim();
       if (!name) return;
+      if (state.masterItems.some(x => x.id !== id && normName(x.name) === normName(name))) {
+        return showToast(`מוצר בשם "${name}" כבר קיים במאגר`, 'alert');
+      }
       const m = state.masterItems.find(x => x.id === id);
       if (m) m.name = name;
       await persistCatalog();
@@ -1679,7 +1593,7 @@
     };
 
     // =========================================================================
-    // 11. לשונית 3: סריקת קבלות (Gemini 2.5 Flash + 2 מפתחות עם גיבוי + Aliases)
+    // 11. לשונית 3: סריקת קבלות (Gemini 3.8 Flash + דיוק יחידה/משקל/פיקדון)
     // =========================================================================
     function compressReceiptDataUrl(dataUrl, maxDim = 1600) {
       return new Promise((resolve) => {
@@ -1725,7 +1639,6 @@
         }
       });
 
-      // תמיכה לאחור אם נשמר מפתח מקומי ישן
       const legacy = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
       if (!valid.length && legacy) {
         valid.push({ label: 'מקומי', key: legacy });
@@ -1735,6 +1648,17 @@
 
     async function callGeminiReceiptApi(apiKey, mimeType, data) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const promptText = `אתה מומחה לפענוח קבלות מסופרים בישראל.
+חלץ מהקבלה שבתמונה רק את שורות המוצרים שנקנו, בפורמט JSON מערך של אובייקטים בלבד:
+[{"rawName":"שם המוצר","price":12.90,"perKg":false}]
+
+כללים מחייבים לחישוב השדה price:
+1. כמות מרובה (מספר יחידות): אם נקנו כמה יחידות מאותו מוצר (למשל "3 יח' × 5.90 = 17.70", "כמות 2 סה"כ 14.00", או מבצע כמו "2 ב-15"), החזר תמיד את המחיר עבור יחידה אחת בלבד (5.90 / 7.00 / 7.50) ולא את סכום כל היחידות יחד.
+2. מוצרים לפי משקל (פירות, ירקות, בשר, דגים, עוף, גבינות במשקל, פיצוחים): אם המוצר נשקל ונמכר לפי משקל (למשל "0.732 ק"ג × 9.90 = 7.25" או משקל בגרמים), החזר בשדה price את המחיר לקילוגרם אחד (9.90) ולא את הסכום ששולם עבור 732 גרם, וסמן "perKg": true. אם המחיר לק"ג לא רשום בנפרד, חשב (הסכום ששולם חלקי המשקל בק"ג).
+3. פיקדון בקבוקים: אל תחזיר שורה נפרדת עבור "פיקדון", "פקדון" או "פיקדון בקבוק". בישראל פיקדון מופיע כשורה נפרדת אך הוא חלק ממחיר השתייה — לכן אם שורת פיקדון מופיעה מתחת למוצר שתייה, הוסף את עלות הפיקדון ליחידה אחת (לבקבוק בודד 0.30/1.20; למארז/שישייה - את סכום הפיקדון של מארז אחד) אל ה-price של אותו משקה. אם מופיעה שורת פיקדון כללית או זיכוי החזרת בקבוקים שלא ברור למי היא שייכת — התעלם ממנה.
+4. התעלם משורות סיכום, סה"כ לתשלום, מע"מ, עודף, שקיות, אמצעי תשלום או הנחות כלליות על הסל.
+5. עגל כל מחיר ל-2 ספרות אחרי הנקודה. החזר מערך JSON בלבד.`;
+
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1742,7 +1666,7 @@
           contents: [{
             role: 'user',
             parts: [
-              { text: 'חלץ מהקבלה הישראלית שבתמונה רק את שורות המוצרים שנקנו ומחירם בשקלים. התעלם מסיכום, מע"מ, עודף, שקיות, אמצעי תשלום או הנחות כלליות. החזר JSON מערך של אובייקטים בפורמט [{"rawName":"...","price":12.90}].' },
+              { text: promptText },
               { inlineData: { mimeType, data } }
             ]
           }],
@@ -1753,12 +1677,16 @@
       if (!res.ok) {
         throw new Error(json?.error?.message || `HTTP ${res.status}`);
       }
-      const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+      const parts = json?.candidates?.[0]?.content?.parts || [];
+      const textPart = [...parts].reverse().find(p => !p.thought && p.text) || parts.find(p => p.text);
+      const rawText = textPart?.text;
       if (!rawText) throw new Error(json?.error?.message || 'לא התקבל פלט מהמודל');
       const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
       const parsed = JSON.parse(cleaned);
-      if (!Array.isArray(parsed)) throw new Error('פורמט תשובה לא תקין מהמודל');
-      return parsed;
+      if (Array.isArray(parsed)) return parsed;
+      const nested = Object.values(parsed || {}).find(v => Array.isArray(v));
+      if (nested) return nested;
+      throw new Error('פורמט תשובה לא תקין מהמודל');
     }
 
     window.handleReceiptFileChange = (e) => {
@@ -1772,6 +1700,7 @@
         document.getElementById('receipt-preview-wrap').classList.remove('hidden');
       };
       reader.readAsDataURL(file);
+      e.target.value = '';
     };
 
     function autoMatchMaster(rawName) {
@@ -1831,6 +1760,7 @@
           id: uid('dr'),
           rawName: String(r.rawName || '').trim(),
           price: Number(r.price) || 0,
+          perKg: Boolean(r.perKg),
           masterItemId: autoMatchMaster(r.rawName)
         }));
         renderDraftRows();
@@ -1847,16 +1777,17 @@
 
     window.loadSampleReceipt = () => {
       const samples = [
-        { rawName: 'מילקי וניל 8*', price: 24.90 },
-        { rawName: 'חלב תנובה 3% 1ל', price: 7.10 },
-        { rawName: 'במבה אסם 80ג', price: 4.90 },
-        { rawName: 'עגבניות שרי סלסלה', price: 11.90 },
-        { rawName: 'פילה סלמון טרי קג', price: 79.90 }
+        { rawName: 'מילקי וניל', price: 3.10, perKg: false },
+        { rawName: 'חלב תנובה 3% 1ל', price: 7.10, perKg: false },
+        { rawName: 'קולה 1.5ל (כולל פיקדון)', price: 7.20, perKg: false },
+        { rawName: 'עגבניות שרי', price: 14.90, perKg: true },
+        { rawName: 'פילה סלמון טרי', price: 79.90, perKg: true }
       ];
       state.draftRows = samples.map(s => ({
         id: uid('dr'),
         rawName: s.rawName,
         price: s.price,
+        perKg: s.perKg,
         masterItemId: autoMatchMaster(s.rawName) || (s.rawName.includes('מילקי') ? autoMatchMaster('מעדנים') : '')
       }));
       renderDraftRows();
@@ -1864,12 +1795,17 @@
     };
 
     window.addEmptyDraftRow = () => {
-      state.draftRows.push({ id: uid('dr'), rawName: '', price: 0, masterItemId: '' });
+      state.draftRows.push({ id: uid('dr'), rawName: '', price: 0, perKg: false, masterItemId: '' });
       renderDraftRows();
     };
     window.updateDraftRow = (idx, k, v) => {
       if (!state.draftRows[idx]) return;
       state.draftRows[idx][k] = k === 'price' ? (parseFloat(v) || 0) : v;
+    };
+    window.toggleDraftPerKg = (idx) => {
+      if (!state.draftRows[idx]) return;
+      state.draftRows[idx].perKg = !state.draftRows[idx].perKg;
+      renderDraftRows();
     };
     window.removeDraftRow = (idx) => { state.draftRows.splice(idx, 1); renderDraftRows(); };
     window.clearDraftRows = () => { state.draftRows = []; renderDraftRows(); };
@@ -1884,12 +1820,15 @@
       const sortedMaster = [...state.masterItems].sort((a, b) => a.name.localeCompare(b.name, 'he'));
       box.innerHTML = state.draftRows.map((r, i) => `
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
-          <div class="flex items-center gap-2">
-            <input type="text" value="${esc(r.rawName)}" placeholder="שם בקבלה" onchange="updateDraftRow(${i},'rawName',this.value)" class="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
-            <div class="relative w-24 shrink-0">
-              <input type="number" step="0.1" value="${r.price}" onchange="updateDraftRow(${i},'price',this.value)" dir="ltr" class="w-full bg-white border border-slate-200 rounded-lg pr-2 pl-5 py-1.5 text-xs font-extrabold text-left">
-              <span class="absolute left-2 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">₪</span>
+          <div class="flex items-center gap-1.5">
+            <input type="text" value="${esc(r.rawName)}" placeholder="שם בקבלה" onchange="updateDraftRow(${i},'rawName',this.value)" class="flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
+            <div class="relative w-20 shrink-0">
+              <input type="number" step="0.01" value="${r.price}" onchange="updateDraftRow(${i},'price',this.value)" dir="ltr" class="w-full bg-white border border-slate-200 rounded-lg pr-1.5 pl-4 py-1.5 text-xs font-extrabold text-left">
+              <span class="absolute left-1.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">₪</span>
             </div>
+            <button type="button" onclick="toggleDraftPerKg(${i})" title="לחץ להחלפה בין יחידה לק&quot;ג" class="shrink-0 px-2 py-1.5 rounded-lg text-[10px] font-extrabold border transition ${r.perKg ? 'bg-emerald-100 border-emerald-300 text-emerald-800' : 'bg-white border-slate-200 text-slate-500'}">
+              ${r.perKg ? 'לק"ג' : 'ליח\''}
+            </button>
             <button onclick="removeDraftRow(${i})" class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 font-bold text-xs shrink-0">✕</button>
           </div>
           <select onchange="updateDraftRow(${i},'masterItemId',this.value)" class="w-full bg-white border ${r.masterItemId ? 'border-emerald-300 text-emerald-900' : 'border-amber-300 text-amber-900'} rounded-lg px-2.5 py-1.5 text-xs font-bold">
@@ -1916,7 +1855,7 @@
         const id = uid('ph');
         const rec = {
           id, masterItemId: r.masterItemId, itemName: m?.name || r.rawName,
-          storeId, storeName, price: Number(r.price), date,
+          storeId, storeName, price: Number(r.price), perKg: Boolean(r.perKg), date,
           rawReceiptName: r.rawName.trim(), createdAt: Date.now()
         };
         if (state.mode === 'firebase') {
@@ -1958,6 +1897,9 @@
             </select>
             <input type="number" step="0.1" id="mp-price" placeholder="מחיר ₪" dir="ltr" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold text-left">
           </div>
+          <label class="flex items-center gap-2 text-xs font-bold text-slate-700">
+            <input type="checkbox" id="mp-perkg" class="w-4 h-4 accent-emerald-600"> מחיר לק"ג
+          </label>
           <input type="date" id="mp-date" value="${today}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
           <button onclick="submitManualPrice()" class="w-full bg-emerald-600 text-white font-extrabold text-sm py-3 rounded-xl">שמור מחיר</button>
         </div>
@@ -1968,6 +1910,7 @@
       const masterItemId = document.getElementById('mp-item').value;
       const storeId = document.getElementById('mp-store').value;
       const price = parseFloat(document.getElementById('mp-price').value);
+      const perKg = !!document.getElementById('mp-perkg')?.checked;
       const date = document.getElementById('mp-date').value;
       if (!(price > 0)) return showToast('נא להזין מחיר תקין', 'error');
 
@@ -1976,7 +1919,7 @@
       const id = uid('ph');
       const rec = {
         id, masterItemId, itemName: m?.name || '', storeId, storeName: s?.name || '',
-        price, date, rawReceiptName: 'הזנה ידנית', createdAt: Date.now()
+        price, perKg, date, rawReceiptName: 'הזנה ידנית', createdAt: Date.now()
       };
       if (state.mode === 'firebase') {
         await setDoc(doc(db, 'priceHistory', id), rec);
@@ -2018,7 +1961,7 @@
             <div class="text-[10px] text-slate-500">${esc(p.storeName)} • ${esc(p.date)}</div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <span class="font-extrabold text-emerald-700 text-sm">₪${Number(p.price).toFixed(2)}</span>
+            <span class="font-extrabold text-emerald-700 text-sm">₪${Number(p.price).toFixed(2)}${p.perKg ? '<span class="text-[10px] font-bold text-slate-500">/ק"ג</span>' : ''}</span>
             <button onclick="deletePriceRecord('${p.id}')" class="text-slate-400 hover:text-rose-600 font-bold">✕</button>
           </div>
         </div>
@@ -2125,6 +2068,7 @@
     window.submitQuickStore = async () => {
       const name = document.getElementById('qs-name').value.trim();
       if (!name) return;
+      if (state.stores.some(s => normName(s.name) === normName(name))) return showToast('סופר זה כבר קיים', 'alert');
       state.stores.push({ id: uid('store'), name });
       await persistCatalog();
       window.closeModal();
@@ -2135,7 +2079,7 @@
       const inp = document.getElementById('new-store-input');
       const name = inp.value.trim();
       if (!name) return showToast('נא להזין שם סופר', 'error');
-      if (state.stores.some(s => s.name === name)) return showToast('סופר זה כבר קיים', 'alert');
+      if (state.stores.some(s => normName(s.name) === normName(name))) return showToast('סופר זה כבר קיים', 'alert');
       state.stores.push({ id: uid('store'), name });
       inp.value = '';
       await persistCatalog();
