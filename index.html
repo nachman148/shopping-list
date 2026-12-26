@@ -5,26 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#059669">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="הקניות שלנו">
-  <title>רשימת הקניות של נחמן ורותי</title>
+  <meta name="apple-mobile-web-app-title" content="קניות">
+  <title>רשימת קניות • נחמן ורותי</title>
 
-  <!-- Tailwind CSS -->
+  <!-- Static Inline SVG Favicon (Fresh Emerald Basket + Checkmark) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='100%25' stop-color='%23047857'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='30' fill='url(%23g)'/%3E%3Cpath d='M26 38h12l10 42h44l10-30H44' fill='none' stroke='%23fff' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='54' cy='96' r='7' fill='%23fff'/%3E%3Ccircle cx='86' cy='96' r='7' fill='%23fff'/%3E%3Ccircle cx='94' cy='34' r='18' fill='%23ecfdf5'/%3E%3Cpath d='M86 34l5 5 11-11' fill='none' stroke='%23059669' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Heebo -->
+  <!-- Google Fonts: Heebo & Rubik -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
 
   <script>
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: { sans: ['Heebo', 'sans-serif'] },
+          fontFamily: {
+            sans: ['Heebo', 'Rubik', 'sans-serif'],
+            display: ['Rubik', 'Heebo', 'sans-serif']
+          },
           colors: {
             emerald: {
               50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7',
-              500: '#10b981', 600: '#059669', 700: '#047857', 800: '#065f46', 900: '#064e3b'
+              400: '#34d399', 500: '#10b981', 600: '#059669', 700: '#047857',
+              800: '#065f46', 900: '#064e3b'
             }
           }
         }
@@ -34,40 +42,42 @@
 
   <style>
     body {
-      font-family: 'Heebo', sans-serif;
-      background-color: #f8fafc;
+      font-family: 'Heebo', 'Rubik', sans-serif;
+      background: linear-gradient(180deg, #f0fdf4 0%, #f8fafc 220px, #f8fafc 100%);
       -webkit-tap-highlight-color: transparent;
       overscroll-behavior-y: none;
     }
-    .safe-pb { padding-bottom: calc(6.2rem + env(safe-area-inset-bottom)); }
+    .safe-pb { padding-bottom: calc(5.8rem + env(safe-area-inset-bottom)); }
     .safe-bottom-nav { padding-bottom: env(safe-area-inset-bottom); }
-    @keyframes slideDownFade {
-      from { transform: translateY(-18px); opacity: 0; }
+    @keyframes slideDown {
+      from { transform: translateY(-16px); opacity: 0; }
       to { transform: translateY(0); opacity: 1; }
     }
-    .toast-anim { animation: slideDownFade 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .toast-anim { animation: slideDown 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col selection:bg-emerald-100">
 
-  <!-- התראות צפות (Toasts) -->
-  <div id="toast-container" class="fixed top-3 left-3 right-3 z-[60] flex flex-col gap-2 pointer-events-none max-w-lg mx-auto"></div>
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-3 left-3 right-3 z-[70] flex flex-col gap-2 pointer-events-none max-w-lg mx-auto"></div>
 
   <!-- =========================================================================
-       מסך התחברות עם Google + מצב בדיקה מקומי
+       LOGIN SCREEN (Google Auth + Local Demo Mode)
        ========================================================================= -->
   <div id="auth-screen" class="hidden fixed inset-0 z-50 bg-gradient-to-b from-emerald-50 via-white to-slate-50 flex flex-col items-center justify-center p-5 overflow-y-auto">
     <div class="w-full max-w-sm bg-white rounded-3xl shadow-xl border border-emerald-100 p-6 space-y-5 text-center">
-      <div class="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white flex items-center justify-center text-4xl shadow-lg">
-        🛒
+      <!-- Custom App Icon Preview -->
+      <div class="flex justify-center">
+        <img id="login-app-icon" alt="אייקון רשימת קניות" class="w-20 h-20 rounded-[22px] shadow-lg border border-emerald-200">
       </div>
       <div class="space-y-1">
-        <h1 class="text-2xl font-black text-slate-900">רשימת הקניות שלנו</h1>
-        <p class="text-sm font-semibold text-emerald-700">נחמן ורותי • סנכרון חי והשוואת מחירים</p>
+        <h1 class="text-2xl font-black text-slate-900 font-display">רשימת הקניות שלנו</h1>
       </div>
 
-      <!-- תיבת שגיאות התחברות / הרשאות -->
-      <div id="auth-error-box" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-3.5 text-xs text-right space-y-2 leading-relaxed"></div>
+      <!-- Auth / Permission Error Box -->
+      <div id="auth-error-box" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-3.5 text-xs text-right space-y-1.5 leading-relaxed"></div>
 
       <div class="space-y-2.5 pt-1">
         <button id="btn-google-login" onclick="handleGoogleLogin()" class="w-full bg-white hover:bg-slate-50 active:scale-[0.98] border-2 border-slate-200 hover:border-emerald-500 text-slate-800 font-extrabold text-sm py-3.5 px-4 rounded-2xl shadow-sm transition flex items-center justify-center gap-3">
@@ -91,318 +101,282 @@
         </div>
       </div>
 
-      <p class="text-[11px] text-slate-400">הגישה לנתוני הענן מאובטחת למיילים המורשים בלבד.</p>
+      <p class="text-[11px] text-slate-400">הנתונים ומפתחות ה-AI מאובטחים ב-Firestore למיילים המורשים בלבד.</p>
     </div>
   </div>
 
   <!-- =========================================================================
-       מעטפת האפליקציה הראשית
+       MAIN APP SHELL
        ========================================================================= -->
   <div id="app-shell" class="hidden flex-1 flex flex-col">
 
-    <!-- כותרת עליונה -->
-    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
-      <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-2">
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-emerald-100 shadow-sm">
+      <div class="max-w-lg mx-auto px-3.5 py-2.5 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white flex items-center justify-center shadow-sm text-xl shrink-0">
-            🛒
-          </div>
+          <img id="header-app-icon" alt="אייקון" class="w-10 h-10 rounded-xl shadow-sm shrink-0">
           <div class="min-w-0">
-            <h1 class="text-base font-extrabold text-slate-900 leading-tight truncate">רשימת הקניות שלנו</h1>
-            <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-              <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span id="sync-label" class="truncate">מחובר ומסונכרן</span>
+            <h1 class="text-base font-black text-slate-900 leading-tight truncate font-display">רשימת קניות</h1>
+            <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+              <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+              <span id="sync-label" class="truncate">מסונכרן בענן</span>
             </div>
           </div>
         </div>
 
-        <!-- החלפת כינוי מהירה -->
-        <button onclick="cycleNickname()" title="לחץ להחלפת כינוי" class="shrink-0 bg-slate-100 hover:bg-slate-200 active:scale-95 transition border border-slate-200 rounded-xl px-2.5 py-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-700">
-          <span id="header-avatar">👨🏻</span>
-          <span id="header-nickname">נחמן</span>
-        </button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Notification Permission Quick Toggle -->
+          <button id="btn-notif-bell" onclick="requestNotifPermission()" title="התראות דפדפן" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 flex items-center justify-center transition text-base">
+            🔔
+          </button>
+          <!-- Settings Modal Button -->
+          <button onclick="openSettingsModal()" title="הגדרות, מפתחות AI וסופרים" class="w-9 h-9 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center justify-center transition text-base">
+            ⚙️
+          </button>
+        </div>
       </div>
 
-      <!-- באנר ירוק חי כאשר אחד מבני הזוג במצב "אני בסופר" -->
-      <div id="live-session-banner" class="hidden bg-emerald-600 text-white px-4 py-2 text-xs font-bold shadow-inner">
+      <!-- Active Shopping Session Live Banner -->
+      <div id="live-session-banner" class="hidden bg-gradient-to-l from-emerald-600 to-emerald-700 text-white px-3.5 py-2 shadow-inner">
         <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-200 animate-ping shrink-0"></span>
-            <span id="live-session-banner-text" class="truncate">נחמן נמצא/ת עכשיו בסופר</span>
+            <span id="live-session-text" class="text-xs font-extrabold truncate">🛒 נחמן נמצא כרגע בקניות</span>
           </div>
-          <span class="bg-white/20 px-2 py-0.5 rounded-full text-[10px] shrink-0">קנייה פעילה</span>
+          <button onclick="endShoppingSession()" class="shrink-0 bg-white/20 hover:bg-white/30 active:scale-95 text-white text-[11px] font-extrabold px-2.5 py-1 rounded-lg transition">
+            סיימתי קניות
+          </button>
         </div>
       </div>
     </header>
 
-    <!-- תוכן ראשי -->
+    <!-- Main Content -->
     <main class="flex-1 w-full max-w-lg mx-auto px-3 pt-3 safe-pb">
 
       <!-- =====================================================================
-           לשונית 1: אני בסופר (מסך ראשי)
+           TAB 1: רשימת קניות (Shopping List)
            ===================================================================== -->
-      <section id="tab-active" class="tab-view space-y-3">
+      <section id="tab-list" class="tab-view space-y-3">
 
-        <!-- כרטיס מתג "אני בסופר" -->
-        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-2.5">
-          <div class="flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
-                <span>🏃‍♂️</span>
-                <span>מצב "אני בסופר"</span>
-              </h2>
-              <p class="text-[11px] text-slate-500 mt-0.5">מקפיץ התראה, צליל ורטט אם בן/בת הזוג מוסיפים מוצר</p>
+        <!-- Active Session Start Bar + Master Catalog Button -->
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-start-session" onclick="openStartSessionModal()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-extrabold text-xs py-3 px-3 rounded-2xl shadow-sm transition flex items-center justify-center gap-1.5">
+            <span>🛒</span>
+            <span>יצאתי לקניות</span>
+          </button>
+          <button onclick="openMasterCatalogDrawer()" class="bg-white hover:bg-emerald-50 active:scale-[0.98] border border-emerald-200 text-emerald-800 font-extrabold text-xs py-3 px-3 rounded-2xl shadow-sm transition flex items-center justify-center gap-1.5">
+            <span>📋</span>
+            <span>מאגר מוצרים קבועים</span>
+          </button>
+        </div>
+
+        <!-- Quick-Add Form -->
+        <form id="quick-add-form" onsubmit="handleQuickAdd(event)" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-2.5">
+          <div class="flex gap-2">
+            <div class="flex-1 relative">
+              <input type="text" id="qa-name" list="catalog-suggestions" autocomplete="off" required placeholder="הוסף מוצר לרשימה..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition">
+              <datalist id="catalog-suggestions"></datalist>
             </div>
-            <button id="btn-toggle-session" onclick="toggleShoppingSession()" class="shrink-0 px-4 py-2.5 rounded-xl text-xs font-extrabold shadow-sm transition active:scale-95 bg-emerald-600 text-white">
-              הפעל
+            <input type="text" id="qa-qty" placeholder="כמות" value="1" class="w-20 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2.5 text-sm font-bold text-center focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition">
+          </div>
+
+          <div class="flex items-center gap-2">
+            <select id="qa-category" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+            <label class="flex items-center gap-1.5 bg-sky-50 border border-sky-200 text-sky-800 px-2.5 py-2 rounded-xl text-[11px] font-bold cursor-pointer shrink-0 select-none">
+              <input type="checkbox" id="qa-onetime" class="w-4 h-4 accent-sky-600 rounded">
+              <span>חד-פעמי</span>
+            </label>
+            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold text-xs px-4 py-2 rounded-xl shadow-sm transition shrink-0">
+              + הוסף
             </button>
           </div>
-          <div id="session-store-row" class="hidden pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-            <span class="text-xs font-bold text-emerald-800">באיזה סופר נמצאים?</span>
-            <select id="session-store-select" onchange="updateSessionStore(this.value)" class="bg-emerald-50 border border-emerald-300 text-emerald-900 rounded-xl px-3 py-1.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
-          </div>
-        </div>
+        </form>
 
-        <!-- כרטיס המלצת סופר חכמה -->
-        <div class="bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-700 text-white rounded-2xl p-4 shadow-md space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold text-emerald-100 flex items-center gap-1.5">
-              <span>💡</span> המלצת סופר חכמה
-            </span>
-            <span id="rec-count-badge" class="bg-white/20 text-[11px] font-bold px-2.5 py-0.5 rounded-full">0 פריטים</span>
-          </div>
-          <div id="rec-body" class="text-sm"></div>
-          <button id="btn-full-comparison" onclick="openFullComparisonModal()" class="hidden w-full bg-white/15 hover:bg-white/25 transition rounded-xl py-2 px-3 text-xs font-extrabold">
-            📊 השוואה מלאה בין כל הסופרים
-          </button>
-        </div>
-
-        <!-- כפתור פריט חד-פעמי + מונה נשארו -->
+        <!-- Filter Pills + Search -->
         <div class="flex items-center gap-2">
-          <button onclick="openOneTimeModal()" class="flex-1 bg-white hover:bg-emerald-50 active:scale-[0.99] border-2 border-emerald-600 text-emerald-700 font-extrabold text-xs py-2.5 px-3 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
-            <span class="text-base leading-none">+</span>
-            <span>פריט חד-פעמי</span>
-          </button>
-          <div class="bg-white border border-slate-200 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 shrink-0 shadow-sm">
-            נשארו: <span id="active-left-count" class="text-emerald-600 font-extrabold">0</span>
+          <div class="flex bg-white border border-slate-200 rounded-xl p-1 gap-1 shrink-0 shadow-sm">
+            <button onclick="setListFilter('all')" data-filter="all" class="filter-pill px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-emerald-600 text-white transition">הכל</button>
+            <button onclick="setListFilter('remaining')" data-filter="remaining" class="filter-pill px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 transition">נשאר</button>
+            <button onclick="setListFilter('checked')" data-filter="checked" class="filter-pill px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 transition">בעגלה</button>
+          </div>
+          <div class="relative flex-1">
+            <input type="text" id="list-search" oninput="renderListTab()" placeholder="סינון מהיר..." class="w-full bg-white border border-slate-200 rounded-xl pr-3 pl-7 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-sm">
+            <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none">🔍</span>
           </div>
         </div>
 
-        <!-- רשימת הקנייה הפעילה מקובצת לפי קטגוריות -->
-        <div id="active-list-container" class="space-y-3"></div>
+        <!-- Grouped Active List -->
+        <div id="shopping-list-container" class="space-y-3"></div>
 
-        <!-- כפתור סיימתי קנייה חכם -->
-        <div id="checkout-box" class="hidden pt-2 space-y-1.5">
-          <button onclick="handleSmartCheckout()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold text-sm py-3.5 px-4 rounded-2xl shadow-lg flex items-center justify-center gap-2 transition">
-            <span>✅</span>
-            <span>סיימתי קנייה (נקה מה שנקנה)</span>
+        <!-- Smart Clean Button -->
+        <div id="smart-clean-box" class="hidden pt-1 space-y-1.5">
+          <button onclick="handleSmartClean()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold text-sm py-3.5 px-4 rounded-2xl shadow-md flex items-center justify-center gap-2 transition">
+            <span>🧹</span>
+            <span id="smart-clean-label">נקה פריטים שנקנו</span>
           </button>
           <p class="text-[11px] text-center text-slate-500">
-            פריטים שלא סומנו ב-V יישארו לפעם הבאה, ומצב "אני בסופר" יכובה אוטומטית.
+            פריטים שלא סומנו יישארו ברשימה. פריטים קבועים שנקנו יחזרו למאגר וחד-פעמיים יימחקו.
           </p>
         </div>
       </section>
 
       <!-- =====================================================================
-           לשונית 2: בניית רשימה (מאגר קבוע באקורדיון)
-           ===================================================================== -->
-      <section id="tab-build" class="tab-view hidden space-y-3">
-        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 space-y-2.5">
-          <div class="relative">
-            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">🔍</span>
-            <input type="text" id="build-search" placeholder="חיפוש מהיר בכל המוצרים..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pr-9 pl-8 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition">
-            <button id="build-search-clear" class="hidden absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 font-bold">✕</button>
-          </div>
-
-          <div class="flex items-center gap-2">
-            <button onclick="openOneTimeModal()" class="flex-1 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold py-2 px-2.5 rounded-xl transition">
-              + פריט חד-פעמי
-            </button>
-            <button onclick="openAddMasterOrCatModal()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2 px-2.5 rounded-xl shadow-sm transition">
-              + מוצר / קטגוריה
-            </button>
-            <button onclick="toggleAllCategories()" id="btn-toggle-all-cats" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-2 px-2.5 rounded-xl transition shrink-0">
-              פתח הכל
-            </button>
-          </div>
-        </div>
-
-        <div id="build-categories-container" class="space-y-2.5"></div>
-      </section>
-
-      <!-- =====================================================================
-           לשונית 3: סריקת קבלות ומחירים
+           TAB 2: סריקת קבלות (Receipt Scanner)
            ===================================================================== -->
       <section id="tab-scan" class="tab-view hidden space-y-3">
+
+        <!-- AI Key Status Banner -->
+        <div id="scan-key-status-bar" class="rounded-2xl p-3 border flex items-center justify-between gap-2 text-xs"></div>
+
+        <!-- Receipt Upload & Store Selection Card -->
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
           <div>
-            <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
-              <span>🧾</span> סריקת קבלה חכמה
+            <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-1.5">
+              <span>🧾</span>
+              <span>סריקת קבלה חכמה (Gemini AI)</span>
             </h2>
-            <p class="text-xs text-slate-500 mt-0.5">צלמו קבלה כדי לעדכן מחירים אוטומטית ולשפר את המלצת הסופר.</p>
+            <p class="text-xs text-slate-500 mt-0.5">צלמו קבלה מהסופר כדי לחלץ מוצרים ומחירים אוטומטית.</p>
           </div>
 
           <div class="grid grid-cols-2 gap-2.5">
             <div>
-              <div class="flex items-center justify-between mb-1">
-                <label class="text-[11px] font-bold text-slate-600">סופר</label>
-                <button onclick="openQuickAddStoreModal()" class="text-[10px] font-extrabold text-emerald-700 hover:underline">+ סופר</button>
-              </div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">סופר</label>
               <select id="scan-store-select" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
             </div>
             <div>
               <label class="block text-[11px] font-bold text-slate-600 mb-1">תאריך קנייה</label>
-              <input type="date" id="scan-date-input" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <input type="date" id="scan-date-input" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
             </div>
           </div>
 
-          <label class="block border-2 border-dashed border-emerald-300 bg-emerald-50/60 hover:bg-emerald-50 rounded-2xl p-4 text-center cursor-pointer transition">
-            <input type="file" id="receipt-file-input" accept="image/*" capture="environment" class="hidden" onchange="handleReceiptFileChange(event)">
-            <div class="text-3xl mb-1">📸</div>
-            <div class="text-sm font-extrabold text-emerald-800">צלם או בחר תמונת קבלה</div>
-            <div id="receipt-file-name" class="text-[11px] text-emerald-600 mt-0.5">פענוח עם Gemini 2.5 Flash (מפתח מההגדרות)</div>
-          </label>
-
-          <div id="receipt-preview-wrap" class="hidden">
-            <img id="receipt-preview-img" src="" alt="תצוגה מקדימה" class="w-full max-h-52 object-contain rounded-xl border border-slate-200 bg-slate-50">
+          <!-- Camera / Gallery Upload Area -->
+          <div class="grid grid-cols-2 gap-2">
+            <label class="border-2 border-dashed border-emerald-300 bg-emerald-50/70 hover:bg-emerald-50 rounded-2xl p-3.5 text-center cursor-pointer transition flex flex-col items-center justify-center gap-1">
+              <input type="file" id="receipt-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleReceiptFileChange(event)">
+              <span class="text-2xl">📸</span>
+              <span class="text-xs font-extrabold text-emerald-800">צלם קבלה</span>
+            </label>
+            <label class="border-2 border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 rounded-2xl p-3.5 text-center cursor-pointer transition flex flex-col items-center justify-center gap-1">
+              <input type="file" id="receipt-gallery-input" accept="image/*" class="hidden" onchange="handleReceiptFileChange(event)">
+              <span class="text-2xl">🖼️</span>
+              <span class="text-xs font-extrabold text-slate-700">בחר מגלריה</span>
+            </label>
           </div>
 
+          <!-- Image Preview -->
+          <div id="receipt-preview-wrap" class="hidden space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] text-slate-500">
+              <span id="receipt-file-info" class="truncate font-semibold">תמונה נטענה</span>
+              <button onclick="clearReceiptImage()" class="text-rose-600 font-bold hover:underline">הסר</button>
+            </div>
+            <img id="receipt-preview-img" src="" alt="תצוגה מקדימה של קבלה" class="w-full max-h-56 object-contain rounded-xl border border-slate-200 bg-slate-50">
+          </div>
+
+          <!-- Analyze Button -->
           <div class="flex gap-2">
-            <button id="btn-run-ocr" onclick="runGeminiOCR()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs font-extrabold py-3 px-3 rounded-xl shadow-sm transition">
-              ✨ פענח קבלה עם AI
+            <button id="btn-analyze-receipt" onclick="analyzeReceiptWithAI()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-60 text-white font-extrabold text-sm py-3 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+              <span>✨</span>
+              <span>נתח קבלה עם AI</span>
             </button>
-            <button onclick="addEmptyDraftRow()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-3 px-3 rounded-xl transition">
+            <button onclick="addEmptyParsedRow()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-3.5 py-3 rounded-xl transition shrink-0">
               + שורה
             </button>
           </div>
-
-          <button onclick="loadSampleReceipt()" class="w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold py-2.5 rounded-xl border border-emerald-200 transition">
-            🧪 טען קבלת דוגמה לבדיקה
-          </button>
         </div>
 
-        <!-- מסך אימות והתאמת מוצרים + Aliases -->
-        <div id="draft-verify-card" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-emerald-200 space-y-3">
+        <!-- Editable Parsed Receipt Table -->
+        <div id="parsed-receipt-card" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-emerald-200 space-y-3">
           <div class="flex items-center justify-between">
-            <h3 class="text-sm font-extrabold text-slate-900">אימות והתאמת שורות מהקבלה</h3>
-            <span id="draft-count-badge" class="bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full">0 שורות</span>
+            <h3 class="text-sm font-extrabold text-slate-900">אימות ועריכת פריטי הקבלה</h3>
+            <span id="parsed-items-count" class="bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full">0 פריטים</span>
           </div>
-          <p class="text-[11px] text-slate-500">כל התאמה שתבחר תישמר אוטומטית ככינוי (Alias) למוצר לפעמים הבאות.</p>
-          <div id="draft-rows-container" class="space-y-2.5"></div>
-          <div class="flex gap-2 pt-2">
-            <button onclick="saveVerifiedReceiptPrices()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold py-3 rounded-xl shadow-md transition">
-              💾 שמור מחירים
+
+          <div id="parsed-items-list" class="space-y-2"></div>
+
+          <div class="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5">
+            <span class="text-xs font-extrabold text-emerald-900">סה״כ קבלה (₪):</span>
+            <input type="number" step="0.01" id="parsed-total-input" dir="ltr" class="w-28 bg-white border border-emerald-300 rounded-lg px-2.5 py-1 text-sm font-black text-emerald-800 text-left focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+
+          <div class="flex gap-2 pt-1">
+            <button onclick="saveParsedReceipt()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm py-3 rounded-xl shadow-md transition">
+              💾 שמור קבלה להיסטוריית מחירים
             </button>
-            <button onclick="clearDraftRows()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold px-4 py-3 rounded-xl transition">
+            <button onclick="clearParsedReceipt()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs px-4 py-3 rounded-xl transition">
               בטל
             </button>
           </div>
         </div>
-
-        <!-- היסטוריית מחירים + הוספה ידנית -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <h3 class="text-sm font-extrabold text-slate-900">📊 היסטוריית מחירים</h3>
-            <button onclick="openManualPriceModal()" class="text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-1.5 rounded-lg transition">
-              + הוסף מחיר ידנית
-            </button>
-          </div>
-          <input type="text" id="price-history-filter" oninput="renderPriceHistory()" placeholder="חפש מוצר או סופר..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
-          <div id="price-history-list" class="space-y-2 max-h-80 overflow-y-auto"></div>
-        </div>
       </section>
 
       <!-- =====================================================================
-           לשונית 4: הגדרות וסופרים
+           TAB 3: השוואת מחירים והיסטוריה (Price Comparison & Receipts)
            ===================================================================== -->
-      <section id="tab-settings" class="tab-view hidden space-y-3">
+      <section id="tab-prices" class="tab-view hidden space-y-3">
 
-        <!-- כרטיס חשבון מחובר + כינוי מקומי -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
-          <h2 class="text-sm font-extrabold text-slate-900">👤 חשבון וזהות</h2>
-          <div id="account-card" class="flex items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-3"></div>
-          <div>
-            <div class="text-xs font-bold text-slate-600 mb-1.5">כינוי במכשיר זה (להתראות בסופר):</div>
-            <div class="grid grid-cols-2 gap-2">
-              <button id="nick-btn-nachman" onclick="setNickname('נחמן')" class="py-2.5 rounded-xl border-2 font-extrabold text-sm transition">👨🏻 נחמן</button>
-              <button id="nick-btn-ruti" onclick="setNickname('רותי')" class="py-2.5 rounded-xl border-2 font-extrabold text-sm transition">👩🏻 רותי</button>
-            </div>
+        <!-- Search + Manual Price Entry -->
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <input type="text" id="price-search-input" oninput="renderPricesTab()" placeholder="חפש מוצר להשוואת מחירים..." class="w-full bg-white border border-slate-200 rounded-xl pr-3 pl-8 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-sm">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">🔍</span>
           </div>
-        </div>
-
-        <!-- ניהול סופרים דינמי -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
-          <h2 class="text-sm font-extrabold text-slate-900">🏪 ניהול סופרים</h2>
-          <div id="settings-stores-list" class="space-y-2"></div>
-          <div class="flex gap-2">
-            <input type="text" id="new-store-input" placeholder="שם סופר חדש..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-            <button onclick="addStoreFromSettings()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-sm transition">הוסף</button>
-          </div>
-        </div>
-
-        <!-- מפתח Gemini API (נשמר ב-localStorage בלבד) -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2.5">
-          <h2 class="text-sm font-extrabold text-slate-900">🔑 מפתח Gemini API לסריקת קבלות</h2>
-          <p class="text-[11px] text-slate-500 leading-relaxed">
-            המפתח נשמר <b>מקומית במכשיר זה בלבד</b> (localStorage) ולעולם לא עולה ל-GitHub או ל-Firestore.
-          </p>
-          <div class="flex gap-2">
-            <input type="password" id="gemini-key-input" placeholder="הדבק מפתח AIza..." dir="ltr" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
-            <button onclick="saveGeminiKey()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl transition">שמור</button>
-          </div>
-        </div>
-
-        <!-- התראות -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2.5">
-          <h2 class="text-sm font-extrabold text-slate-900">🔔 התראות וצלילים</h2>
-          <div class="flex gap-2">
-            <button onclick="requestNotifPermission()" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold py-2.5 px-3 rounded-xl transition">
-              אשר התראות דפדפן
-            </button>
-            <button onclick="testLiveAlert()" class="flex-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-bold py-2.5 px-3 rounded-xl transition">
-              בדוק התראה וצליל
-            </button>
-          </div>
-        </div>
-
-        <!-- אזור פעולות מתקדמות (מוגן באישור כפול) -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-rose-200 space-y-2.5">
-          <h2 class="text-sm font-extrabold text-rose-700">⚠️ פעולות מתקדמות</h2>
-          <button onclick="openClearAllStep1()" class="w-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-extrabold py-2.5 rounded-xl transition">
-            נקה את כל הרשימה הפעילה (אישור כפול)
+          <button onclick="openManualPriceModal()" class="shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs px-3.5 py-2.5 rounded-xl shadow-sm transition">
+            + מחיר ידני
           </button>
+        </div>
+
+        <!-- Product Comparison Cards -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-xs font-extrabold text-slate-600">📊 השוואת מחירים לפי מוצר</h2>
+            <span id="compared-products-count" class="text-[11px] font-bold text-slate-400">0 מוצרים</span>
+          </div>
+          <div id="price-comparison-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Expandable Receipts History -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <button onclick="toggleReceiptsHistory()" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition">
+            <div class="flex items-center gap-2">
+              <span class="text-base">🧾</span>
+              <span class="text-sm font-extrabold text-slate-900">היסטוריית קבלות שמורות</span>
+              <span id="receipts-count-badge" class="bg-slate-100 text-slate-600 text-[11px] font-bold px-2 py-0.5 rounded-full">0</span>
+            </div>
+            <svg id="receipts-chevron" class="w-5 h-5 text-slate-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+            </svg>
+          </button>
+          <div id="receipts-history-body" class="hidden border-t border-slate-100 p-3 space-y-2.5 bg-slate-50/50"></div>
         </div>
       </section>
     </main>
 
-    <!-- ניווט תחתון קבוע (4 לשוניות) -->
+    <!-- Bottom 3-Tab Navigation Bar -->
     <nav class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 safe-bottom-nav shadow-[0_-4px_16px_rgba(0,0,0,0.05)]">
-      <div class="max-w-lg mx-auto grid grid-cols-4">
-        <button onclick="switchTab('active')" data-tab="active" class="nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-emerald-600 font-extrabold relative">
+      <div class="max-w-lg mx-auto grid grid-cols-3">
+        <button onclick="switchTab('list')" data-tab="list" class="nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-emerald-600 font-extrabold relative">
           <span class="text-xl leading-none">🛒</span>
-          <span id="nav-badge" class="hidden absolute top-1.5 right-1/2 translate-x-4 bg-emerald-600 text-white text-[10px] font-extrabold min-w-[18px] h-[18px] px-1 rounded-full items-center justify-center shadow-sm">0</span>
-          <span class="text-[11px]">אני בסופר</span>
-        </button>
-        <button onclick="switchTab('build')" data-tab="build" class="nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium">
-          <span class="text-xl leading-none">📋</span>
-          <span class="text-[11px]">בניית רשימה</span>
+          <span id="nav-list-badge" class="hidden absolute top-1.5 right-1/2 translate-x-5 bg-emerald-600 text-white text-[10px] font-extrabold min-w-[18px] h-[18px] px-1 rounded-full items-center justify-center shadow-sm">0</span>
+          <span class="text-[11px]">רשימת קניות</span>
         </button>
         <button onclick="switchTab('scan')" data-tab="scan" class="nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium">
           <span class="text-xl leading-none">🧾</span>
           <span class="text-[11px]">סריקת קבלות</span>
         </button>
-        <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium">
-          <span class="text-xl leading-none">⚙️</span>
-          <span class="text-[11px]">הגדרות וסופרים</span>
+        <button onclick="switchTab('prices')" data-tab="prices" class="nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium">
+          <span class="text-xl leading-none">📊</span>
+          <span class="text-[11px]">השוואת מחירים</span>
         </button>
       </div>
     </nav>
   </div>
 
-  <!-- מודאל כללי מותאם -->
+  <!-- =========================================================================
+       GENERIC MODAL OVERLAY
+       ========================================================================= -->
   <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="handleModalOverlayClick(event)">
-    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4 max-h-[88vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 sticky top-0 bg-white z-10">
         <h3 id="modal-title" class="text-base font-extrabold text-slate-900">כותרת</h3>
         <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold">✕</button>
       </div>
@@ -411,43 +385,140 @@
   </div>
 
   <!-- =========================================================================
-       מניפסט PWA דינמי
+       DYNAMIC PWA ICON GENERATOR (192x192 & 512x512 Canvas PNG) + MANIFEST
        ========================================================================= -->
   <script>
-    (function setupDynamicManifest() {
+    window.__APP_ICON_512__ = '';
+    window.__APP_ICON_192__ = '';
+
+    (function initPWAIconsAndManifest() {
+      function renderIconToDataUrl(size) {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const s = size / 128;
+
+        // Rounded square background with Emerald gradient
+        const r = 30 * s;
+        const grad = ctx.createLinearGradient(0, 0, size, size);
+        grad.addColorStop(0, '#10b981');
+        grad.addColorStop(1, '#047857');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(r, 0);
+        ctx.lineTo(size - r, 0);
+        ctx.quadraticCurveTo(size, 0, size, r);
+        ctx.lineTo(size, size - r);
+        ctx.quadraticCurveTo(size, size, size - r, size);
+        ctx.lineTo(r, size);
+        ctx.quadraticCurveTo(0, size, 0, size - r);
+        ctx.lineTo(0, r);
+        ctx.quadraticCurveTo(0, 0, r, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // Crisp white shopping cart
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 8 * s;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(26 * s, 38 * s);
+        ctx.lineTo(38 * s, 38 * s);
+        ctx.lineTo(48 * s, 80 * s);
+        ctx.lineTo(92 * s, 80 * s);
+        ctx.lineTo(102 * s, 50 * s);
+        ctx.lineTo(44 * s, 50 * s);
+        ctx.stroke();
+
+        // Cart wheels
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(54 * s, 96 * s, 7 * s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(86 * s, 96 * s, 7 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Checkmark badge
+        ctx.fillStyle = '#ecfdf5';
+        ctx.beginPath();
+        ctx.arc(94 * s, 34 * s, 18 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#059669';
+        ctx.lineWidth = 5 * s;
+        ctx.beginPath();
+        ctx.moveTo(86 * s, 34 * s);
+        ctx.lineTo(91 * s, 39 * s);
+        ctx.lineTo(102 * s, 28 * s);
+        ctx.stroke();
+
+        return canvas.toDataURL('image/png');
+      }
+
+      const icon192 = renderIconToDataUrl(192);
+      const icon512 = renderIconToDataUrl(512);
+      window.__APP_ICON_192__ = icon192;
+      window.__APP_ICON_512__ = icon512;
+
+      // Update visible UI icon elements
+      const loginIcon = document.getElementById('login-app-icon');
+      const headerIcon = document.getElementById('header-app-icon');
+      if (loginIcon) loginIcon.src = icon192;
+      if (headerIcon) headerIcon.src = icon192;
+
+      // Attach apple-touch-icon & PNG favicon
+      const appleLink = document.createElement('link');
+      appleLink.rel = 'apple-touch-icon';
+      appleLink.href = icon192;
+      document.head.appendChild(appleLink);
+
+      const pngIconLink = document.createElement('link');
+      pngIconLink.rel = 'icon';
+      pngIconLink.type = 'image/png';
+      pngIconLink.sizes = '192x192';
+      pngIconLink.href = icon192;
+      document.head.appendChild(pngIconLink);
+
+      // Attach dynamic Web App Manifest
       const manifest = {
-        name: "רשימת הקניות של נחמן ורותי",
-        short_name: "הקניות שלנו",
+        name: "רשימת קניות",
+        short_name: "קניות",
         start_url: "./",
         display: "standalone",
-        background_color: "#f8fafc",
         theme_color: "#059669",
+        background_color: "#ecfdf5",
         dir: "rtl",
-        lang: "he"
+        lang: "he",
+        icons: [
+          { src: icon192, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+          { src: icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+        ]
       };
-      const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
-      const link = document.createElement("link");
-      link.rel = "manifest";
-      link.href = URL.createObjectURL(blob);
-      document.head.appendChild(link);
+      const manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+      document.head.appendChild(manifestLink);
     })();
   </script>
 
   <!-- =========================================================================
-       Firebase Modular SDK v11.6.0 + לוגיקת האפליקציה המלאה
+       FIREBASE MODULAR SDK v10.12.2 + COMPLETE APP LOGIC
        ========================================================================= -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
       getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
       getRedirectResult, onAuthStateChanged, signOut
-    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
       initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager,
       doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch
-    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // 1. הגדרות Firebase המדויקות של הפרויקט
+    // EXACT Firebase Configuration
     const firebaseConfig = {
       apiKey: "AIzaSyAZ5QTVDpaHDyr_vsDRU09LcRAQlMJJb9w",
       authDomain: "shopping-list-home-a0635.firebaseapp.com",
@@ -461,7 +532,6 @@
     const auth = getAuth(app);
     const provider = new GoogleAuthProvider();
 
-    // הפעלת שמירה אופליין ב-Firestore עם fallback חלק
     let db;
     try {
       db = initializeFirestore(app, {
@@ -472,369 +542,151 @@
     }
 
     // =========================================================================
-    // 2. המאגר הקבוע המלא (10 קטגוריות + כל המוצרים במדויק)
+    // CONSTANTS: 10 Categories, Default Stores, Household Staples
     // =========================================================================
-    const DEFAULT_STORES = [
-      { id: 'store_1', name: 'יש חסד' },
-      { id: 'store_2', name: 'אושר עד' },
-      { id: 'store_3', name: 'שפע ברכה' },
-      { id: 'store_4', name: 'KT' }
+    const CATEGORIES = [
+      { id: 'dairy', name: 'מוצרי חלב וביצים', emoji: '🥛' },
+      { id: 'bakery', name: 'מאפים ולחם', emoji: '🥖' },
+      { id: 'meat', name: 'בשר, עוף ודגים', emoji: '🥩' },
+      { id: 'produce', name: 'פירות וירקות', emoji: '🍎' },
+      { id: 'pantry', name: 'מזווה ושימורים', emoji: '🥫' },
+      { id: 'frozen', name: 'קפואים', emoji: '❄️' },
+      { id: 'drinks', name: 'שתייה', emoji: '🥤' },
+      { id: 'snacks', name: 'חטיפים ומתוקים', emoji: '🍫' },
+      { id: 'cleaning', name: 'ניקיון וטואלטיקה', emoji: '🧼' },
+      { id: 'home', name: 'חד-פעמי, בית ושונות', emoji: '🏠' }
     ];
 
-    const DEFAULT_CATALOG_RAW = [
-      {
-        id: 'cat_1', name: 'ירקות ופירות', order: 0,
-        items: ['בצל', 'בצל ירוק', 'תפוחי אדמה', 'בטטה', 'גזר', 'מלפפונים', 'עגבניות', 'עגבניות שרי', 'גמבות', 'פלפל חריף', 'חצילים', 'כרובית', 'כרוב לבן', 'כרוב סגול', 'ברוקולי', 'קישוא', 'סלק', 'סלרי', 'חסה', 'פטרוזיליה', 'כוסברה', 'בזיליקום', 'שום', 'פטריות חיות', 'תפוחים', 'בננות', 'ענבים', 'אבטיח', 'מנגו', 'לימונים', 'קלמנטינות', 'תפוזים', 'אגסים', 'שזיפים', 'אפרסמון', 'פומלה', 'אפרסקים', 'פירות לכבוד שבת']
-      },
-      {
-        id: 'cat_2', name: 'בשר, עוף ודגים', order: 1,
-        items: ['עוף טחון', 'כבד', 'נקניקיות', 'נקניקיות טבעול', 'כרעיים', 'שניצלים', 'פרגיות', 'בשר', 'בשר טחון', 'בשר לטשולנט', 'פסטרמה', 'קישקע', 'אוסובקו', 'סינטה', 'אנטריקוט', 'עצמות/כנפיים למרק', 'מושטים', 'סלמון', 'פורל', 'דג לבן', 'דג נסיכה', 'דג שלם', 'טונה', 'טונה אדומה', 'סרדינים', 'דג מלוח']
-      },
-      {
-        id: 'cat_3', name: 'מוצרי חלב ומקרר', order: 2,
-        items: ['חלב', 'חלב שקדים', 'חלב סויה', 'ביצים', 'שוקו', "קוטג'", 'גבינה לבנה', 'גבינת שמנת', 'גבינה צהובה', 'גבינצ', 'גבינה בולגרית', 'חמאה', 'שמנת מתוקה', 'שמנת לבישול', 'שמנת חמוצה', 'מעדנים', 'גמדים', 'מעדני חלבון', 'יוגורט', 'אשל', 'גבינת טוב טעם', 'גבינת חלומי', 'גבינת חמד', 'פרמזן', 'מוצרלה', 'מסקרפונה', 'גבינה מלוחה', "ריצ'", 'קצפת צמחית', 'בצק עלים', 'בצק פילו', 'שמרים טריים', 'מרגרינה']
-      },
-      {
-        id: 'cat_4', name: 'מזווה, יבשים ואפייה', order: 3,
-        items: ['סוכר לבן', 'סוכר חום דמררה', 'סוכר חום כהה', 'סוכר וניל', 'קמח לבן', 'קמח כוסמין', 'קמח שקדים', 'קמח מצה', 'קמח תפוחי אדמה', 'אורז', 'קוסקוס', 'פסטה', 'ספגטי', 'מקרוני', 'אטריות', 'פתיתים', 'גריסים', 'שעועית', 'עדשים', 'חומוס', 'תירס', 'זיתים', 'אפונה', 'פירורי לחם', 'קורנפלור', 'אבקת אפייה', 'אבקת מרק', 'אבקת פטריות', 'שמרים יבשים', 'שמן זית', 'שמן קנולה', 'שמן למאור', 'חומץ', 'מלח', 'מלח גס', 'פלפל שחור', 'פלפל אנגלי', 'פפריקה מתוקה', 'כמון', 'כורכום', 'בהרט', 'עלי דפנה', 'קינמון', 'שום גבישי', 'תבלין שווארמה', 'תבלין טוסקנה', 'תבלין פיצה', 'ראס אל חנות', 'אורגנו', "צ'ילי גרוס", 'רוטב סויה', "רוטב צ'ילי", 'טריאקי', 'ברביקיו', 'קטשופ', 'מיונז', 'חרדל', 'חרדל גרגירים', 'טחינה', 'אריסה', 'רסק עגבניות', 'רסק תפוחים', 'פטריות שימורים', 'חמוצים', 'מלפפון חמוץ', 'דבש', 'סילאן', 'ריבת חלב', 'חלב מרוכז', 'סודה לשתייה', 'ממרח לוטוס', 'עוגיות לוטוס', 'ממרח שוקולד', 'ממרח חרובים', 'חמאת בוטנים', 'סירופ מייפל', 'תמצית וניל', 'תמצית שקדים', "שוקולד צ'יפס", 'שוקולד מריר', 'שוקולד חלבי', 'שוקולד לבן', 'קקאו', 'פודינג וניל', 'קוקוס', 'שקדים', 'צנוברים', 'פקאן', 'קשיו', 'פיסטוק', 'אגוזי מלך', 'אגוזים', 'תמרים', 'ערמונים', 'שערות חלבה', 'סוכריות', 'גליליות למילוי', 'עוגיות אוראו', 'ביסקוויטים', 'עוגיות של מן', 'עוגיות תירוש', 'שקדי מרק', 'קפה מגורען', 'קפה נמס', 'תה']
-      },
-      {
-        id: 'cat_5', name: 'מאפים, לחם וקפואים', order: 4,
-        items: ['פיתות', 'לחם', 'לחם מחמצת', 'גלידה', 'סורבה', 'ארטיקים', 'איגלואים', 'ירקות קפואים', "צ'יפס"]
-      },
-      {
-        id: 'cat_6', name: 'חטיפים, ממתקים ודגני בוקר', order: 5,
-        items: ['נשנושים', 'חטיפים', 'במבה', 'במבה נוגט', 'ביסלי', "צ'יטוס", 'דוריטוס', 'בייגלך', 'קרקרים', 'וופלים', 'מרשמלו', "ג'לי", 'חמצוצים', 'סוכריות גומי', 'מסטיקים', 'מנטוס', 'טרופיות', 'דגני בוקר', 'כריות', 'גרנולה', 'קורנפלקס', "צ'ריוס", 'ממתקים', 'עוגיות']
-      },
-      {
-        id: 'cat_7', name: 'שתייה ויין', order: 6,
-        items: ['מים', 'מים בטעמים', 'קולה', 'פפסי מקס', 'שתייה מתוקה', 'מיץ ענבים', 'ספרינג', 'צלול אפרסק', 'מיץ תפוחים', 'תרכיז תפוחים', 'סודה', 'שוופס', 'בירה', 'אקסל', 'יין לבן', 'יין אדום', 'יין מתוק', 'ליקר שוקולד']
-      },
-      {
-        id: 'cat_8', name: 'ניקיון, כביסה וכלים', order: 7,
-        items: ['סבון כלים', 'סקוטשים', 'כרית קרצוף', 'סנו אוקסיגן', 'אקונומיקה', 'קצף אבנית', 'אנטי קאלק', 'סנו קליר', 'ספריי ניקוי חלונות', 'סמרטוטים', "ג'ל כביסה", 'ברווז', 'מרכך כביסה', 'מלבין כביסה', 'דפים לוכדי צבע', 'דפים למייבש', 'כפפות', 'חומר חיטוי', 'סאן רול', 'נר נשמה', 'נרוניות', 'כוסיות לנרות', 'פתיל צף']
-      },
-      {
-        id: 'cat_9', name: 'חד פעמי', order: 8,
-        items: ['קופסאות אחסון', 'כוסות שתיה קרה', 'כוסות קרטון', 'כוסות 12oz', 'מכסים לכוסות', 'כוסיות', 'צלחות גדולות', 'צלחות קטנות', 'לפתניות', 'מרקיות', 'סכינים', 'כפות', 'מזלגות', 'כפיות', 'ניילון לשולחן', 'תבניות אינגליש קייק', 'תבניות מאפינס', 'תבניות עוגת גבינה', 'קיסמים', 'גפרורים', 'שיפודים', 'קשים', 'קופסאות לרולדות', 'נייר סופג', 'נייר אפייה', 'ניילון נצמד', 'נייר כסף', 'שקיות זבל', 'שקיות אוכל', 'שקיות הקפאה']
-      },
-      {
-        id: 'cat_10', name: 'פארם, תינוקות וטיפוח', order: 9,
-        items: ['טיטולים', 'מגבונים', 'רפידות הנקה', 'גרבר', 'טישו', 'נייר טואלט', 'תחליב רחצה', 'סבון', 'סבון ידיים', 'שמפו', 'מי פה', 'מברשת שיניים', 'משחת שיניים', 'דאודורנט', 'אציטון', 'פלסטרים', 'פדים', 'קרם לפאות', 'קרם לשיער']
-      }
+    const DEFAULT_STORES = ['יש חסד', 'אושר עד', 'שפע ברכה', 'KT'];
+
+    const DEFAULT_STAPLES = [
+      { name: 'חלב 3%', category: 'dairy', quantity: '2' },
+      { name: 'ביצים L', category: 'dairy', quantity: '1 תבנית' },
+      { name: "קוטג' 5%", category: 'dairy', quantity: '2' },
+      { name: 'גבינה לבנה', category: 'dairy', quantity: '1' },
+      { name: 'גבינה צהובה', category: 'dairy', quantity: '1' },
+      { name: 'חמאה', category: 'dairy', quantity: '1' },
+      { name: 'לחם אחיד פרוס', category: 'bakery', quantity: '1' },
+      { name: 'פיתות', category: 'bakery', quantity: '1 חבילה' },
+      { name: 'חזה עוף', category: 'meat', quantity: '1 ק״ג' },
+      { name: 'כרעיים עוף', category: 'meat', quantity: '1 ק״ג' },
+      { name: 'בשר טחון', category: 'meat', quantity: '1 ק״ג' },
+      { name: 'סלמון טרי', category: 'meat', quantity: '1' },
+      { name: 'עגבניות', category: 'produce', quantity: '1 ק״ג' },
+      { name: 'מלפפונים', category: 'produce', quantity: '1 ק״ג' },
+      { name: 'בצל', category: 'produce', quantity: '1 ק״ג' },
+      { name: 'תפוחי אדמה', category: 'produce', quantity: '2 ק״ג' },
+      { name: 'גזר', category: 'produce', quantity: '1 ק״ג' },
+      { name: 'תפוחים', category: 'produce', quantity: '1 ק״ג' },
+      { name: 'בננות', category: 'produce', quantity: '1 ק״ג' },
+      { name: 'שמן קנולה', category: 'pantry', quantity: '1' },
+      { name: 'שמן זית', category: 'pantry', quantity: '1' },
+      { name: 'אורז לבן', category: 'pantry', quantity: '1' },
+      { name: 'פסטה', category: 'pantry', quantity: '2' },
+      { name: 'קמח לבן', category: 'pantry', quantity: '1' },
+      { name: 'סוכר לבן', category: 'pantry', quantity: '1' },
+      { name: 'טונה בשמן', category: 'pantry', quantity: '1 מארז' },
+      { name: 'ירקות קפואים', category: 'frozen', quantity: '1' },
+      { name: 'מים מינרליים', category: 'drinks', quantity: '1 שישייה' },
+      { name: 'מיץ ענבים', category: 'drinks', quantity: '1' },
+      { name: 'במבה', category: 'snacks', quantity: '2' },
+      { name: 'ביסקוויטים', category: 'snacks', quantity: '1' },
+      { name: 'נייר טואלט', category: 'cleaning', quantity: '1 חבילה' },
+      { name: 'סבון כלים', category: 'cleaning', quantity: '1' },
+      { name: 'ג׳ל כביסה', category: 'cleaning', quantity: '1' },
+      { name: 'נייר סופג', category: 'home', quantity: '1' },
+      { name: 'שקיות אשפה', category: 'home', quantity: '1' },
+      { name: 'כוסות חד-פעמי', category: 'home', quantity: '1' }
     ];
 
-    function buildDefaultCatalog() {
-      const categories = DEFAULT_CATALOG_RAW.map(c => ({ id: c.id, name: c.name, order: c.order }));
-      const masterItems = [];
-      DEFAULT_CATALOG_RAW.forEach(c => {
-        c.items.forEach((name, idx) => {
-          masterItems.push({ id: `m_${c.id}_${idx + 1}`, name, categoryId: c.id, aliases: [] });
-        });
-      });
-      return { categories, masterItems, stores: [...DEFAULT_STORES] };
-    }
-
     // =========================================================================
-    // 3. מצב האפליקציה (State) וכלים
+    // APP STATE
     // =========================================================================
-    const DEMO_STORAGE_KEY = 'nr_shopping_demo_v1';
-    const GEMINI_KEY_STORAGE = 'nr_shopping_gemini_key';
-    const NICKNAME_STORAGE = 'nr_shopping_nickname';
-
+    const DEMO_KEY = 'nr_shopping_pwa_demo_v2';
     const state = {
       mode: 'auth', // 'auth' | 'firebase' | 'demo'
       user: null,
-      nickname: localStorage.getItem(NICKNAME_STORAGE) || 'נחמן',
-      activeTab: 'active',
-      categories: [],
-      masterItems: [],
-      stores: [],
-      activeList: [],
-      priceHistory: [],
-      session: { active: false, shopperName: '', shopperEmail: '', storeId: '', storeName: '', startedAt: 0 },
-      openCats: { cat_1: true },
-      draftRows: [],
-      receiptDataUrl: null
+      activeTab: 'list',
+      listFilter: 'all',
+      stores: [...DEFAULT_STORES],
+      aiKeys: { nachmanEmail: '', nachmanKey: '', rutiEmail: '', rutiKey: '' },
+      items: [], // { id, name, quantity, category, isOneTime, inList, checked, addedByName, addedByEmail, createdAt }
+      session: { active: false, shopperName: '', shopperEmail: '', store: '', startedAt: 0 },
+      receipts: [], // { id, store, date, total, items: [{name, quantity, unitPrice, totalPrice}], createdAt }
+      priceHistory: [], // { id, itemName, normalizedName, store, price, date, receiptId, createdAt }
+      receiptImageBase64: null,
+      parsedReceipt: null,
+      receiptsHistoryOpen: false
     };
 
     let unsubscribers = [];
-    let initialActiveLoaded = false;
-    let prevActiveMap = new Map();
+    let itemsInitialized = false;
+    let initTimestamp = Date.now();
 
     const uid = (p = 'id') => `${p}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    const parseQty = (v) => { const n = parseFloat(String(v ?? 1).replace(',', '.')); return !isNaN(n) && n > 0 ? n : 1; };
+    const normName = (s) => String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const todayStr = () => new Date().toISOString().split('T')[0];
 
-    function saveDemoState() {
+    function getCurrentDisplayName() {
+      const email = (state.user?.email || '').toLowerCase();
+      if (state.aiKeys.nachmanEmail && email === state.aiKeys.nachmanEmail.toLowerCase()) return 'נחמן';
+      if (state.aiKeys.rutiEmail && email === state.aiKeys.rutiEmail.toLowerCase()) return 'רותי';
+      if (state.user?.displayName) return state.user.displayName.split(' ')[0];
+      return 'נחמן';
+    }
+
+    // =========================================================================
+    // DEMO MODE STORAGE
+    // =========================================================================
+    function saveDemo() {
       if (state.mode !== 'demo') return;
       try {
-        localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify({
-          categories: state.categories,
-          masterItems: state.masterItems,
+        localStorage.setItem(DEMO_KEY, JSON.stringify({
           stores: state.stores,
-          activeList: state.activeList,
-          priceHistory: state.priceHistory,
-          session: state.session
+          aiKeys: state.aiKeys,
+          items: state.items,
+          session: state.session,
+          receipts: state.receipts,
+          priceHistory: state.priceHistory
         }));
       } catch (e) {}
     }
 
-    function loadDemoState() {
+    function loadDemo() {
       try {
-        const raw = localStorage.getItem(DEMO_STORAGE_KEY);
+        const raw = localStorage.getItem(DEMO_KEY);
         if (raw) {
-          const parsed = JSON.parse(raw);
-          state.categories = parsed.categories || [];
-          state.masterItems = parsed.masterItems || [];
-          state.stores = parsed.stores || [...DEFAULT_STORES];
-          state.activeList = parsed.activeList || [];
-          state.priceHistory = parsed.priceHistory || [];
-          state.session = parsed.session || { active: false, shopperName: '', shopperEmail: '', storeId: '', storeName: '', startedAt: 0 };
-          if (state.categories.length) return;
+          const d = JSON.parse(raw);
+          state.stores = d.stores?.length ? d.stores : [...DEFAULT_STORES];
+          state.aiKeys = d.aiKeys || { nachmanEmail: '', nachmanKey: '', rutiEmail: '', rutiKey: '' };
+          state.items = d.items || [];
+          state.session = d.session || { active: false, shopperName: '', shopperEmail: '', store: '', startedAt: 0 };
+          state.receipts = d.receipts || [];
+          state.priceHistory = d.priceHistory || [];
+          if (state.items.length) return;
         }
       } catch (e) {}
-      const def = buildDefaultCatalog();
-      state.categories = def.categories;
-      state.masterItems = def.masterItems;
-      state.stores = def.stores;
-      state.activeList = [];
-      state.priceHistory = [];
-      state.session = { active: false, shopperName: '', shopperEmail: '', storeId: '', storeName: '', startedAt: 0 };
-      saveDemoState();
+      state.stores = [...DEFAULT_STORES];
+      state.items = DEFAULT_STAPLES.map((s, idx) => ({
+        id: `staple_${idx + 1}`,
+        name: s.name,
+        quantity: s.quantity,
+        category: s.category,
+        isOneTime: false,
+        inList: idx < 4,
+        checked: false,
+        addedByName: 'נחמן',
+        addedByEmail: 'demo@local',
+        createdAt: Date.now() - 10000
+      }));
+      saveDemo();
     }
 
     // =========================================================================
-    // 4. התחברות Google, שגיאות והרשאות Firestore
+    // TOASTS, MODALS & NOTIFICATIONS
     // =========================================================================
-    function showAuthScreen(errorHtml = '', showLogoutBtn = false) {
-      document.getElementById('app-shell').classList.add('hidden');
-      document.getElementById('auth-screen').classList.remove('hidden');
-      const errBox = document.getElementById('auth-error-box');
-      const logoutBtn = document.getElementById('btn-auth-logout-retry');
-      if (errorHtml) {
-        errBox.innerHTML = errorHtml;
-        errBox.classList.remove('hidden');
-      } else {
-        errBox.classList.add('hidden');
-      }
-      logoutBtn.classList.toggle('hidden', !showLogoutBtn);
-    }
-
-    function showAppShell() {
-      document.getElementById('auth-screen').classList.add('hidden');
-      document.getElementById('app-shell').classList.remove('hidden');
-    }
-
-    function clearListeners() {
-      unsubscribers.forEach(fn => { try { fn(); } catch (e) {} });
-      unsubscribers = [];
-      initialActiveLoaded = false;
-      prevActiveMap = new Map();
-    }
-
-    window.handleGoogleLogin = async () => {
-      try {
-        showAuthScreen('');
-        await signInWithPopup(auth, provider);
-      } catch (err) {
-        if (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request') {
-          try {
-            await signInWithRedirect(auth, provider);
-          } catch (redirErr) {
-            handleAuthError(redirErr);
-          }
-        } else {
-          handleAuthError(err);
-        }
-      }
-    };
-
-    function handleAuthError(err) {
-      if (err?.code === 'auth/unauthorized-domain') {
-        const host = window.location.hostname || 'הדומיין הנוכחי';
-        showAuthScreen(`
-          <div class="font-extrabold text-rose-900">הדומיין עדיין לא מאושר ב-Firebase</div>
-          <div>יש להוסיף את הדומיין <b dir="ltr">${esc(host)}</b> ב-Firebase Console תחת:<br>
-          <span dir="ltr" class="font-mono text-[11px]">Authentication → Settings → Authorized domains</span></div>
-        `);
-      } else if (err?.code !== 'auth/popup-closed-by-user') {
-        showAuthScreen(`<b>שגיאת התחברות:</b> ${esc(err?.message || err?.code || 'שגיאה לא ידועה')}`);
-      }
-    }
-
-    window.handleLogout = async () => {
-      clearListeners();
-      state.mode = 'auth';
-      state.user = null;
-      try { await signOut(auth); } catch (e) {}
-      showAuthScreen('');
-    };
-
-    window.enterLocalDemoMode = () => {
-      clearListeners();
-      state.mode = 'demo';
-      loadDemoState();
-      showAppShell();
-      document.getElementById('sync-dot').className = 'w-2 h-2 rounded-full bg-amber-400';
-      document.getElementById('sync-label').textContent = 'מצב תצוגה מקומית (בדיקה)';
-      renderAll();
-      showToast('נכנסת למצב בדיקה מקומי (localStorage)', 'info');
-    };
-
-    function handleFirestorePermissionError() {
-      clearListeners();
-      const email = state.user?.email || 'לא ידוע';
-      showAuthScreen(`
-        <div class="font-extrabold text-rose-900">אין הרשאת גישה למסד הנתונים (permission-denied)</div>
-        <div>המייל שמחובר כרגע (<b dir="ltr">${esc(email)}</b>) לא מופיע ברשימת המיילים המאושרים ב-Firestore Rules.</div>
-        <div>ודא שהמייל כתוב נכון באותיות קטנות תחת <b>Firestore → Rules</b>, או התנתק והתחבר עם החשבון הנכון.</div>
-      `, true);
-    }
-
-    async function startFirebaseSession(user) {
-      clearListeners();
-      state.mode = 'firebase';
-      state.user = user;
-
-      // ניחוש כינוי ראשוני אם לא הוגדר
-      if (!localStorage.getItem(NICKNAME_STORAGE) && user.displayName) {
-        if (user.displayName.includes('רותי')) state.nickname = 'רותי';
-      }
-
-      try {
-        // בדיקה וזריעה ראשונית של meta/catalog
-        const catalogRef = doc(db, 'meta', 'catalog');
-        const catalogSnap = await getDoc(catalogRef);
-        if (!catalogSnap.exists()) {
-          const def = buildDefaultCatalog();
-          await setDoc(catalogRef, def);
-        }
-
-        showAppShell();
-        document.getElementById('sync-dot').className = 'w-2 h-2 rounded-full bg-emerald-500';
-        document.getElementById('sync-label').textContent = 'מסונכרן בזמן אמת (ענן + אופליין)';
-
-        // האזנה ל-meta/catalog
-        unsubscribers.push(onSnapshot(catalogRef, (snap) => {
-          if (snap.exists()) {
-            const d = snap.data();
-            state.categories = (d.categories || []).sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
-            state.masterItems = d.masterItems || [];
-            state.stores = (d.stores && d.stores.length) ? d.stores : [...DEFAULT_STORES];
-            renderAll();
-          }
-        }, (err) => {
-          if (err.code === 'permission-denied') handleFirestorePermissionError();
-        }));
-
-        // האזנה ל-meta/session
-        unsubscribers.push(onSnapshot(doc(db, 'meta', 'session'), (snap) => {
-          if (snap.exists()) {
-            state.session = snap.data();
-          } else {
-            state.session = { active: false, shopperName: '', shopperEmail: '', storeId: '', storeName: '', startedAt: 0 };
-          }
-          renderAll();
-        }, (err) => {
-          if (err.code === 'permission-denied') handleFirestorePermissionError();
-        }));
-
-        // האזנה ל-activeList + התראה חיה בזמן אמת
-        unsubscribers.push(onSnapshot(collection(db, 'activeList'), (snap) => {
-          const next = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-
-          const isCurrentUserShopping = state.session.active &&
-            (!state.session.shopperEmail || state.session.shopperEmail === state.user?.email);
-
-          if (initialActiveLoaded && isCurrentUserShopping) {
-            next.forEach(item => {
-              const prev = prevActiveMap.get(item.id);
-              const changedByOther = item.updatedByEmail && item.updatedByEmail !== state.user?.email;
-              if (!changedByOther) return;
-              const who = item.updatedBy || 'בן/בת הזוג';
-              if (!prev) {
-                triggerLiveAlert(`🔔 ${who} הוסיף/ה לרשימה: ${item.name}`);
-              } else if (prev.quantity !== item.quantity || prev.note !== item.note) {
-                triggerLiveAlert(`✏️ ${who} עדכן/ה את ${item.name}`);
-              }
-            });
-          }
-
-          prevActiveMap = new Map(next.map(i => [i.id, i]));
-          initialActiveLoaded = true;
-          state.activeList = next;
-          renderAll();
-        }, (err) => {
-          if (err.code === 'permission-denied') handleFirestorePermissionError();
-        }));
-
-        // האזנה ל-priceHistory
-        unsubscribers.push(onSnapshot(collection(db, 'priceHistory'), (snap) => {
-          state.priceHistory = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-            .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
-          renderAll();
-        }, (err) => {
-          if (err.code === 'permission-denied') handleFirestorePermissionError();
-        }));
-
-      } catch (err) {
-        if (err.code === 'permission-denied') {
-          handleFirestorePermissionError();
-        } else {
-          showAuthScreen(`<b>שגיאת חיבור למסד הנתונים:</b> ${esc(err.message)}`, true);
-        }
-      }
-    }
-
-    // בדיקת תוצאת redirect בטעינה + מעקב מצב התחברות
-    getRedirectResult(auth).catch(handleAuthError);
-    onAuthStateChanged(auth, (user) => {
-      if (user) {
-        startFirebaseSession(user);
-      } else if (state.mode !== 'demo') {
-        clearListeners();
-        showAuthScreen('');
-      }
-    });
-
-    // =========================================================================
-    // 5. התראות חיות (Toast + Web Audio + Vibration + Notification)
-    // =========================================================================
-    function playBeep() {
-      try {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        const ctx = new Ctx();
-        const now = ctx.currentTime;
-        const tone = (freq, start, dur) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, start);
-          gain.gain.setValueAtTime(0.001, start);
-          gain.gain.exponentialRampToValueAtTime(0.22, start + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(start);
-          osc.stop(start + dur);
-        };
-        tone(784, now, 0.14);
-        tone(1046.5, now + 0.14, 0.22);
-      } catch (e) {}
-    }
-
-    function triggerLiveAlert(msg) {
-      playBeep();
-      if (navigator.vibrate) { try { navigator.vibrate([200, 100, 200]); } catch (e) {} }
-      showToast(msg, 'alert', 5500);
-      if ('Notification' in window && Notification.permission === 'granted') {
-        try { new Notification('רשימת הקניות שלנו', { body: msg, dir: 'rtl' }); } catch (e) {}
-      }
-    }
-
-    function showToast(msg, type = 'success', ms = 3000) {
+    function showToast(msg, type = 'success', ms = 3200) {
       const box = document.getElementById('toast-container');
       const cls = {
         success: 'bg-emerald-700 text-white border-emerald-500',
@@ -854,9 +706,31 @@
       }, ms);
     }
 
-    // =========================================================================
-    // 6. מודאל מותאם + פעולות שמירה למסד/דמו
-    // =========================================================================
+    function triggerIncomingItemNotification(item) {
+      const msg = `🛒 ${item.addedByName || 'בן/בת הזוג'} הוסיף/ה לרשימה: ${item.name}${item.quantity && item.quantity !== '1' ? ` (${item.quantity})` : ''}`;
+      showToast(msg, 'alert', 5500);
+      if (navigator.vibrate) { try { navigator.vibrate([200, 100, 200]); } catch (e) {} }
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try { new Notification('נוסף פריט לרשימת הקניות!', { body: msg, dir: 'rtl', icon: window.__APP_ICON_192__ }); } catch (e) {}
+      }
+    }
+
+    window.requestNotifPermission = async () => {
+      if (!('Notification' in window)) return showToast('הדפדפן לא תומך בהתראות מערכת', 'info');
+      const perm = await Notification.requestPermission();
+      updateNotifBellUI();
+      showToast(perm === 'granted' ? 'התראות דפדפן הופעלו בהצלחה!' : 'התראות דפדפן לא אושרו', perm === 'granted' ? 'success' : 'alert');
+    };
+
+    function updateNotifBellUI() {
+      const btn = document.getElementById('btn-notif-bell');
+      if (!btn || !('Notification' in window)) return;
+      if (Notification.permission === 'granted') {
+        btn.className = 'w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center transition text-base';
+        btn.title = 'התראות פעילות';
+      }
+    }
+
     window.openModal = (title, html) => {
       document.getElementById('modal-title').textContent = title;
       document.getElementById('modal-body').innerHTML = html;
@@ -865,31 +739,206 @@
     window.closeModal = () => document.getElementById('modal-overlay').classList.add('hidden');
     window.handleModalOverlayClick = (e) => { if (e.target.id === 'modal-overlay') window.closeModal(); };
 
-    async function persistCatalog() {
-      if (state.mode === 'firebase') {
-        await setDoc(doc(db, 'meta', 'catalog'), {
-          categories: state.categories,
-          masterItems: state.masterItems,
-          stores: state.stores
-        });
+    // =========================================================================
+    // AUTHENTICATION & FIRESTORE LISTENERS
+    // =========================================================================
+    function clearListeners() {
+      unsubscribers.forEach(fn => { try { fn(); } catch (e) {} });
+      unsubscribers = [];
+      itemsInitialized = false;
+    }
+
+    function showAuthScreen(errorHtml = '', showLogout = false) {
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+      const errBox = document.getElementById('auth-error-box');
+      const logoutBtn = document.getElementById('btn-auth-logout-retry');
+      if (errorHtml) {
+        errBox.innerHTML = errorHtml;
+        errBox.classList.remove('hidden');
       } else {
-        saveDemoState();
-        renderAll();
+        errBox.classList.add('hidden');
+      }
+      logoutBtn.classList.toggle('hidden', !showLogout);
+    }
+
+    function showAppShell() {
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+    }
+
+    window.handleGoogleLogin = async () => {
+      try {
+        showAuthScreen('');
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        if (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request') {
+          try { await signInWithRedirect(auth, provider); } catch (e) { handleAuthError(e); }
+        } else {
+          handleAuthError(err);
+        }
+      }
+    };
+
+    function handleAuthError(err) {
+      if (err?.code === 'auth/unauthorized-domain') {
+        const host = window.location.hostname || 'הדומיין הנוכחי';
+        showAuthScreen(`
+          <div class="font-extrabold text-rose-900">הדומיין לא מאושר ב-Firebase</div>
+          <div>יש להוסיף את <b dir="ltr">${esc(host)}</b> תחת:<br>
+          <span dir="ltr" class="font-mono text-[11px]">Authentication → Settings → Authorized domains</span></div>
+        `);
+      } else if (err?.code !== 'auth/popup-closed-by-user') {
+        showAuthScreen(`<b>שגיאת התחברות:</b> ${esc(err?.message || err?.code || 'שגיאה לא ידועה')}`);
       }
     }
 
-    async function persistSession(nextSession) {
-      state.session = nextSession;
-      if (state.mode === 'firebase') {
-        await setDoc(doc(db, 'meta', 'session'), nextSession);
-      } else {
-        saveDemoState();
-        renderAll();
+    window.handleLogout = async () => {
+      clearListeners();
+      state.mode = 'auth';
+      state.user = null;
+      try { await signOut(auth); } catch (e) {}
+      showAuthScreen('');
+    };
+
+    window.enterLocalDemoMode = () => {
+      clearListeners();
+      state.mode = 'demo';
+      state.user = { email: 'demo@local', displayName: 'נחמן (בדיקה)' };
+      loadDemo();
+      showAppShell();
+      document.getElementById('sync-dot').className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+      document.getElementById('sync-label').textContent = 'מצב תצוגה מקומית (בדיקה)';
+      renderAll();
+      showToast('נכנסת למצב תצוגה מקומית', 'info');
+    };
+
+    function handlePermissionDenied() {
+      clearListeners();
+      const email = state.user?.email || 'לא ידוע';
+      showAuthScreen(`
+        <div class="font-extrabold text-rose-900">אין הרשאת גישה למסד הנתונים</div>
+        <div>החשבון המחובר (<b dir="ltr">${esc(email)}</b>) אינו מופיע בחוקי ה-Firestore Rules.</div>
+        <div>בדוק שהמייל כתוב באותיות קטנות תחת <b>Firestore → Rules</b>, או החלף חשבון.</div>
+      `, true);
+    }
+
+    async function startFirebaseSession(user) {
+      clearListeners();
+      state.mode = 'firebase';
+      state.user = user;
+      initTimestamp = Date.now();
+
+      try {
+        // Ensure appConfig exists & seed staples on first run
+        const configRef = doc(db, 'settings', 'appConfig');
+        const configSnap = await getDoc(configRef);
+        if (!configSnap.exists()) {
+          await setDoc(configRef, { stores: [...DEFAULT_STORES], staplesSeeded: true });
+          const batch = writeBatch(db);
+          DEFAULT_STAPLES.forEach((s, idx) => {
+            const id = `staple_${idx + 1}`;
+            batch.set(doc(db, 'shoppingItems', id), {
+              id, name: s.name, quantity: s.quantity, category: s.category,
+              isOneTime: false, inList: false, checked: false,
+              addedByName: getCurrentDisplayName(), addedByEmail: user.email || '',
+              createdAt: Date.now() - 5000
+            });
+          });
+          await batch.commit();
+        }
+
+        showAppShell();
+        document.getElementById('sync-dot').className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
+        document.getElementById('sync-label').textContent = 'מסונכרן בזמן אמת (ענן + אופליין)';
+
+        // 1. Listen to settings/appConfig
+        unsubscribers.push(onSnapshot(configRef, (snap) => {
+          if (snap.exists()) {
+            const d = snap.data();
+            state.stores = (d.stores && d.stores.length) ? d.stores : [...DEFAULT_STORES];
+            renderAll();
+          }
+        }, (err) => { if (err.code === 'permission-denied') handlePermissionDenied(); }));
+
+        // 2. Listen to settings/aiKeys (Cloud-Saved Dual Gemini Keys)
+        unsubscribers.push(onSnapshot(doc(db, 'settings', 'aiKeys'), (snap) => {
+          if (snap.exists()) {
+            const d = snap.data();
+            state.aiKeys = {
+              nachmanEmail: d.nachmanEmail || '',
+              nachmanKey: d.nachmanKey || '',
+              rutiEmail: d.rutiEmail || '',
+              rutiKey: d.rutiKey || ''
+            };
+          } else {
+            state.aiKeys = { nachmanEmail: '', nachmanKey: '', rutiEmail: '', rutiKey: '' };
+          }
+          renderAll();
+        }, (err) => { if (err.code === 'permission-denied') handlePermissionDenied(); }));
+
+        // 3. Listen to sessions/active
+        unsubscribers.push(onSnapshot(doc(db, 'sessions', 'active'), (snap) => {
+          state.session = snap.exists()
+            ? snap.data()
+            : { active: false, shopperName: '', shopperEmail: '', store: '', startedAt: 0 };
+          renderAll();
+        }, (err) => { if (err.code === 'permission-denied') handlePermissionDenied(); }));
+
+        // 4. Listen to shoppingItems + Real-time notification for additions during active session
+        unsubscribers.push(onSnapshot(collection(db, 'shoppingItems'), (snap) => {
+          if (itemsInitialized && state.session.active) {
+            snap.docChanges().forEach(change => {
+              if (change.type === 'added' || change.type === 'modified') {
+                const item = change.doc.data();
+                if (item.inList && !item.checked &&
+                    item.addedByEmail && item.addedByEmail !== state.user?.email &&
+                    (item.createdAt || 0) > initTimestamp) {
+                  // Only notify on newly added items to list
+                  const prev = state.items.find(i => i.id === change.doc.id);
+                  if (!prev || !prev.inList) {
+                    triggerIncomingItemNotification(item);
+                  }
+                }
+              }
+            });
+          }
+          state.items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          itemsInitialized = true;
+          renderAll();
+        }, (err) => { if (err.code === 'permission-denied') handlePermissionDenied(); }));
+
+        // 5. Listen to receipts
+        unsubscribers.push(onSnapshot(collection(db, 'receipts'), (snap) => {
+          state.receipts = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+          renderAll();
+        }, (err) => { if (err.code === 'permission-denied') handlePermissionDenied(); }));
+
+        // 6. Listen to priceHistory
+        unsubscribers.push(onSnapshot(collection(db, 'priceHistory'), (snap) => {
+          state.priceHistory = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+          renderAll();
+        }, (err) => { if (err.code === 'permission-denied') handlePermissionDenied(); }));
+
+      } catch (err) {
+        if (err.code === 'permission-denied') handlePermissionDenied();
+        else showAuthScreen(`<b>שגיאת חיבור:</b> ${esc(err.message)}`, true);
       }
     }
+
+    getRedirectResult(auth).catch(handleAuthError);
+    onAuthStateChanged(auth, (user) => {
+      if (user) startFirebaseSession(user);
+      else if (state.mode !== 'demo') {
+        clearListeners();
+        showAuthScreen('');
+      }
+    });
 
     // =========================================================================
-    // 7. ניווט וכינוי
+    // TAB NAVIGATION
     // =========================================================================
     window.switchTab = (tab) => {
       state.activeTab = tab;
@@ -906,1027 +955,997 @@
       window.scrollTo({ top: 0, behavior: 'instant' });
     };
 
-    window.setNickname = (nick) => {
-      state.nickname = nick;
-      localStorage.setItem(NICKNAME_STORAGE, nick);
-      renderHeader();
-      renderSettingsTab();
-      showToast(`הכינוי במכשיר הוגדר: ${nick}`, 'info');
-    };
-
-    window.cycleNickname = () => window.setNickname(state.nickname === 'נחמן' ? 'רותי' : 'נחמן');
-
-    function renderHeader() {
-      document.getElementById('header-nickname').textContent = state.nickname;
-      document.getElementById('header-avatar').textContent = state.nickname === 'נחמן' ? '👨🏻' : '👩🏻';
-
-      const left = state.activeList.filter(i => !i.isChecked).length;
-      const badge = document.getElementById('nav-badge');
-      badge.textContent = left;
-      badge.classList.toggle('hidden', left === 0);
-      badge.classList.toggle('flex', left > 0);
-
-      const banner = document.getElementById('live-session-banner');
-      const bText = document.getElementById('live-session-banner-text');
-      if (state.session.active) {
-        banner.classList.remove('hidden');
-        const st = state.session.storeName ? ` (${state.session.storeName})` : '';
-        bText.textContent = `${state.session.shopperName || 'נחמן'} נמצא/ת עכשיו בסופר${st}`;
-      } else {
-        banner.classList.add('hidden');
-      }
-    }
-
     // =========================================================================
-    // 8. מנוע המלצת סופר חכמה + השוואה מלאה
+    // TAB 1: SHOPPING LIST, SESSION, MASTER CATALOG, SMART CLEAN
     // =========================================================================
-    function getLatestPriceForStore(masterItemId, storeId) {
-      const rec = state.priceHistory.find(p => p.masterItemId === masterItemId && p.storeId === storeId);
-      return rec ? Number(rec.price) : null;
-    }
-
-    function getCheapestStoreForItem(masterItemId) {
-      let best = null;
-      state.stores.forEach(s => {
-        const p = getLatestPriceForStore(masterItemId, s.id);
-        if (p !== null && (!best || p < best.price)) {
-          best = { storeId: s.id, storeName: s.name, price: p };
-        }
-      });
-      return best;
-    }
-
-    function computeStoreComparisons() {
-      const masterActive = state.activeList.filter(i => !i.isOneTime && i.masterItemId);
-      return state.stores.map(store => {
-        let total = 0;
-        let priced = 0;
-        masterActive.forEach(item => {
-          const p = getLatestPriceForStore(item.masterItemId, store.id);
-          if (p !== null) {
-            total += p * parseQty(item.quantity);
-            priced++;
-          }
-        });
-        return {
-          storeId: store.id,
-          storeName: store.name,
-          total,
-          priced,
-          totalMaster: masterActive.length,
-          missing: masterActive.length - priced
-        };
-      });
-    }
-
-    function renderRecommender() {
-      const badge = document.getElementById('rec-count-badge');
-      const body = document.getElementById('rec-body');
-      const fullBtn = document.getElementById('btn-full-comparison');
-      badge.textContent = `${state.activeList.length} פריטים`;
-
-      if (state.activeList.length === 0) {
-        body.innerHTML = `<div class="text-xs text-emerald-100">הוסיפו מוצרים ב"בניית רשימה" כדי לראות לאיזה סופר הכי משתלם ללכת.</div>`;
-        fullBtn.classList.add('hidden');
-        return;
-      }
-
-      const comps = computeStoreComparisons();
-      const withPrices = comps.filter(c => c.priced > 0).sort((a, b) => (b.priced !== a.priced ? b.priced - a.priced : a.total - b.total));
-
-      if (withPrices.length === 0) {
-        body.innerHTML = `<div class="text-xs text-emerald-100">עדיין אין מחירים שמורים למוצרים שברשימה. סרקו קבלה בלשונית "סריקת קבלות" כדי להפעיל את ההמלצה!</div>`;
-        fullBtn.classList.add('hidden');
-        return;
-      }
-
-      const best = withPrices[0];
-      body.innerHTML = `
-        <div class="bg-white/15 backdrop-blur-sm rounded-xl p-3 flex items-center justify-between gap-2">
-          <div>
-            <div class="text-[11px] text-emerald-100 font-semibold">הסופר המשתלם ביותר</div>
-            <div class="text-lg font-black">🏆 ${esc(best.storeName)}</div>
+    window.openStartSessionModal = () => {
+      window.openModal('יצאתי לקניות 🛒', `
+        <div class="space-y-3">
+          <p class="text-xs text-slate-600">בחר סופר כדי לעדכן את בן/בת הזוג ולקבל התראות בזמן אמת על פריטים שיתווספו:</p>
+          <div class="grid grid-cols-2 gap-2">
+            ${state.stores.map(st => `
+              <button onclick="startShoppingSession('${esc(st)}')" class="bg-emerald-50 hover:bg-emerald-600 hover:text-white border border-emerald-200 text-emerald-900 font-extrabold text-sm py-3 px-3 rounded-2xl transition">
+                🏪 ${esc(st)}
+              </button>
+            `).join('')}
           </div>
-          <div class="text-left">
-            <div class="text-xl font-black">₪${best.total.toFixed(1)}</div>
-            <div class="text-[11px] text-emerald-100">מתומחר ${best.priced}/${best.totalMaster} פריטים</div>
-          </div>
-        </div>
-      `;
-      fullBtn.classList.remove('hidden');
-    }
-
-    window.openFullComparisonModal = () => {
-      const comps = computeStoreComparisons().sort((a, b) => (b.priced !== a.priced ? b.priced - a.priced : a.total - b.total));
-      window.openModal('השוואה מלאה בין כל הסופרים', `
-        <div class="space-y-2.5">
-          <p class="text-xs text-slate-500">החישוב מציג את יחס הכיסוי בכל סופר כדי למנוע עיוות כשחסרים מחירים לחלק מהמוצרים.</p>
-          ${comps.map((c, i) => `
-            <div class="rounded-2xl p-3.5 border ${i === 0 && c.priced > 0 ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-50 border-slate-200'} flex items-center justify-between">
-              <div>
-                <div class="font-extrabold text-sm text-slate-900">${i === 0 && c.priced > 0 ? '🏆 ' : ''}${esc(c.storeName)}</div>
-                <div class="text-xs text-slate-500">
-                  ${c.priced > 0 ? `מתומחר ${c.priced}/${c.totalMaster}${c.missing > 0 ? ` • חסרים ${c.missing}` : ''}` : 'אין עדיין מחירים למוצרים אלו'}
-                </div>
-              </div>
-              <div class="text-base font-black ${i === 0 && c.priced > 0 ? 'text-emerald-700' : 'text-slate-700'}">
-                ${c.priced > 0 ? `₪${c.total.toFixed(1)}` : '—'}
-              </div>
-            </div>
-          `).join('')}
         </div>
       `);
     };
 
-    // =========================================================================
-    // 9. לשונית 1: אני בסופר
-    // =========================================================================
-    window.toggleShoppingSession = async () => {
-      const nextActive = !state.session.active;
-      const defaultStore = state.stores[0] || { id: 'store_1', name: 'יש חסד' };
-      const storeId = state.session.storeId || defaultStore.id;
-      const storeName = state.stores.find(s => s.id === storeId)?.name || defaultStore.name;
-
-      await persistSession({
-        active: nextActive,
-        shopperName: state.nickname,
+    window.startShoppingSession = async (store) => {
+      const payload = {
+        active: true,
+        shopperName: getCurrentDisplayName(),
         shopperEmail: state.user?.email || '',
-        storeId,
-        storeName,
+        store,
         startedAt: Date.now()
-      });
+      };
+      state.session = payload;
+      if (state.mode === 'firebase') await setDoc(doc(db, 'sessions', 'active'), payload);
+      else saveDemo();
+      window.closeModal();
+      renderAll();
+      showToast(`הופעל מצב קניות ב-${store}!`, 'alert');
+    };
 
-      if (nextActive) {
-        playBeep();
-        showToast(`מצב "אני בסופר" הופעל (${storeName})!`, 'alert');
+    window.endShoppingSession = async () => {
+      const payload = { active: false, shopperName: '', shopperEmail: '', store: '', startedAt: 0 };
+      state.session = payload;
+      if (state.mode === 'firebase') await setDoc(doc(db, 'sessions', 'active'), payload);
+      else saveDemo();
+      renderAll();
+      showToast('מצב קניות הסתיים', 'info');
+    };
+
+    window.handleQuickAdd = async (e) => {
+      e.preventDefault();
+      const nameInp = document.getElementById('qa-name');
+      const qtyInp = document.getElementById('qa-qty');
+      const catSel = document.getElementById('qa-category');
+      const otChk = document.getElementById('qa-onetime');
+
+      const name = nameInp.value.trim();
+      if (!name) return;
+      const quantity = qtyInp.value.trim() || '1';
+      const category = catSel.value;
+      const isOneTime = otChk.checked;
+
+      // Check if already exists in catalog
+      const existing = state.items.find(i => normName(i.name) === normName(name) && !i.isOneTime);
+      if (existing && !isOneTime) {
+        const updated = {
+          ...existing, quantity, category, inList: true, checked: false,
+          addedByName: getCurrentDisplayName(), addedByEmail: state.user?.email || '', createdAt: Date.now()
+        };
+        if (state.mode === 'firebase') await setDoc(doc(db, 'shoppingItems', existing.id), updated);
+        else { Object.assign(existing, updated); saveDemo(); renderAll(); }
       } else {
-        showToast('מצב "אני בסופר" כובה', 'info');
+        const id = uid('item');
+        const payload = {
+          id, name, quantity, category, isOneTime, inList: true, checked: false,
+          addedByName: getCurrentDisplayName(), addedByEmail: state.user?.email || '', createdAt: Date.now()
+        };
+        if (state.mode === 'firebase') await setDoc(doc(db, 'shoppingItems', id), payload);
+        else { state.items.push(payload); saveDemo(); renderAll(); }
       }
+
+      nameInp.value = '';
+      qtyInp.value = '1';
+      otChk.checked = false;
+      showToast(`"${name}" נוסף לרשימה`);
     };
 
-    window.updateSessionStore = async (storeId) => {
-      const storeName = state.stores.find(s => s.id === storeId)?.name || '';
-      await persistSession({ ...state.session, storeId, storeName });
-    };
-
-    window.toggleActiveItemChecked = async (id) => {
-      const item = state.activeList.find(i => i.id === id);
+    window.toggleItemChecked = async (id) => {
+      const item = state.items.find(i => i.id === id);
       if (!item) return;
-      const nextChecked = !item.isChecked;
+      const checked = !item.checked;
+      if (state.mode === 'firebase') await updateDoc(doc(db, 'shoppingItems', id), { checked });
+      else { item.checked = checked; saveDemo(); renderAll(); }
+    };
+
+    window.openEditItemModal = (id) => {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      window.openModal('עריכת פריט', `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">שם הפריט</label>
+            <input type="text" id="edit-item-name" value="${esc(item.name)}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold">
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">כמות</label>
+              <input type="text" id="edit-item-qty" value="${esc(item.quantity || '1')}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">קטגוריה</label>
+              <select id="edit-item-cat" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2.5 text-xs font-bold">
+                ${CATEGORIES.map(c => `<option value="${c.id}" ${c.id === item.category ? 'selected' : ''}>${c.emoji} ${c.name}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <label class="flex items-center gap-2 text-xs font-bold text-slate-700">
+            <input type="checkbox" id="edit-item-ot" ${item.isOneTime ? 'checked' : ''} class="w-4 h-4 accent-sky-600">
+            <span>פריט חד-פעמי (יימחק בניקוי חכם)</span>
+          </label>
+          <div class="flex gap-2 pt-1">
+            <button onclick="saveEditItem('${item.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm py-2.5 rounded-xl">שמור</button>
+            <button onclick="deleteItem('${item.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs px-4 py-2.5 rounded-xl">מחק</button>
+          </div>
+        </div>
+      `);
+    };
+
+    window.saveEditItem = async (id) => {
+      const name = document.getElementById('edit-item-name').value.trim();
+      if (!name) return;
+      const quantity = document.getElementById('edit-item-qty').value.trim() || '1';
+      const category = document.getElementById('edit-item-cat').value;
+      const isOneTime = document.getElementById('edit-item-ot').checked;
+
       if (state.mode === 'firebase') {
-        await updateDoc(doc(db, 'activeList', id), { isChecked: nextChecked, updatedAt: Date.now() });
+        await updateDoc(doc(db, 'shoppingItems', id), { name, quantity, category, isOneTime });
       } else {
-        item.isChecked = nextChecked;
-        saveDemoState();
+        const it = state.items.find(i => i.id === id);
+        if (it) Object.assign(it, { name, quantity, category, isOneTime });
+        saveDemo();
         renderAll();
       }
+      window.closeModal();
+      showToast('הפריט עודכן');
     };
 
-    window.handleSmartCheckout = async () => {
-      const checked = state.activeList.filter(i => i.isChecked);
-      const left = state.activeList.length - checked.length;
-      if (checked.length === 0) {
-        return showToast('לא סומנו פריטים ב-V. פריטים שלא סומנו יישארו ברשימה.', 'info');
-      }
+    window.deleteItem = async (id) => {
+      if (state.mode === 'firebase') await deleteDoc(doc(db, 'shoppingItems', id));
+      else { state.items = state.items.filter(i => i.id !== id); saveDemo(); renderAll(); }
+      window.closeModal();
+      showToast('הפריט נמחק');
+    };
+
+    window.handleSmartClean = async () => {
+      const checkedItems = state.items.filter(i => i.inList && i.checked);
+      if (!checkedItems.length) return showToast('אין פריטים מסומנים לניקוי', 'info');
 
       if (state.mode === 'firebase') {
         const batch = writeBatch(db);
-        checked.forEach(item => batch.delete(doc(db, 'activeList', item.id)));
-        batch.set(doc(db, 'meta', 'session'), { ...state.session, active: false });
+        checkedItems.forEach(item => {
+          const ref = doc(db, 'shoppingItems', item.id);
+          if (item.isOneTime) batch.delete(ref);
+          else batch.update(ref, { inList: false, checked: false });
+        });
         await batch.commit();
       } else {
-        state.activeList = state.activeList.filter(i => !i.isChecked);
-        state.session = { ...state.session, active: false };
-        saveDemoState();
+        state.items = state.items.filter(i => !(i.inList && i.checked && i.isOneTime)).map(i => {
+          if (i.inList && i.checked) return { ...i, inList: false, checked: false };
+          return i;
+        });
+        saveDemo();
         renderAll();
       }
-      showToast(`נוקו ${checked.length} פריטים שנקנו! נשארו ${left} לפעם הבאה.`);
+      showToast(`נוקו ${checkedItems.length} פריטים שנקנו! הלא-מסומנים נשארו ברשימה.`);
     };
 
-    function renderActiveTab() {
-      const btn = document.getElementById('btn-toggle-session');
-      const row = document.getElementById('session-store-row');
-      const sel = document.getElementById('session-store-select');
+    // Master Catalog Drawer
+    window.openMasterCatalogDrawer = () => {
+      renderMasterCatalogModal('');
+    };
 
-      sel.innerHTML = state.stores.map(s =>
-        `<option value="${esc(s.id)}" ${s.id === state.session.storeId ? 'selected' : ''}>${esc(s.name)}</option>`
-      ).join('');
+    window.renderMasterCatalogModal = (searchQuery = '') => {
+      const q = searchQuery.trim().toLowerCase();
+      const available = state.items.filter(i => !i.isOneTime && !i.inList && (!q || i.name.toLowerCase().includes(q)));
 
-      if (state.session.active) {
-        btn.textContent = 'פעיל • כבה';
-        btn.className = 'shrink-0 px-4 py-2.5 rounded-xl text-xs font-extrabold shadow-sm transition active:scale-95 bg-amber-500 text-white';
-        row.classList.remove('hidden');
-      } else {
-        btn.textContent = 'הפעל';
-        btn.className = 'shrink-0 px-4 py-2.5 rounded-xl text-xs font-extrabold shadow-sm transition active:scale-95 bg-emerald-600 text-white';
-        row.classList.add('hidden');
+      const bodyHtml = `
+        <div class="space-y-3">
+          <input type="text" id="catalog-drawer-search" value="${esc(searchQuery)}" oninput="renderMasterCatalogModal(this.value)" placeholder="חפש במאגר המוצרים הקבועים..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <div class="space-y-2 max-h-[55vh] overflow-y-auto">
+            ${available.length ? CATEGORIES.map(cat => {
+              const catItems = available.filter(i => i.category === cat.id);
+              if (!catItems.length) return '';
+              return `
+                <div class="space-y-1.5">
+                  <div class="text-xs font-extrabold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg">${cat.emoji} ${cat.name}</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${catItems.map(it => `
+                      <button onclick="quickReAddFromCatalog('${it.id}')" class="bg-white hover:bg-emerald-600 hover:text-white border border-slate-200 hover:border-emerald-600 text-slate-800 text-xs font-bold px-3 py-1.5 rounded-xl shadow-sm transition flex items-center gap-1">
+                        <span>+</span>
+                        <span>${esc(it.name)}</span>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('') : `<div class="text-center text-xs text-slate-400 py-6">כל המוצרים הקבועים כבר ברשימה הפעילה (או שלא נמצאו תוצאות).</div>`}
+          </div>
+        </div>
+      `;
+      window.openModal('מאגר מוצרים קבועים (הוספה בלחיצה)', bodyHtml);
+      const inp = document.getElementById('catalog-drawer-search');
+      if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+    };
+
+    window.quickReAddFromCatalog = async (id) => {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      const update = {
+        inList: true, checked: false,
+        addedByName: getCurrentDisplayName(), addedByEmail: state.user?.email || '', createdAt: Date.now()
+      };
+      if (state.mode === 'firebase') await updateDoc(doc(db, 'shoppingItems', id), update);
+      else { Object.assign(item, update); saveDemo(); }
+      renderAll();
+      const q = document.getElementById('catalog-drawer-search')?.value || '';
+      window.renderMasterCatalogModal(q);
+      showToast(`"${item.name}" הוחזר לרשימה`);
+    };
+
+    window.setListFilter = (filter) => {
+      state.listFilter = filter;
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        const on = btn.dataset.filter === filter;
+        btn.className = on
+          ? 'filter-pill px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-emerald-600 text-white transition'
+          : 'filter-pill px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 transition';
+      });
+      renderListTab();
+    };
+
+    function getCheapestPriceHint(itemName) {
+      const target = normName(itemName);
+      if (!target) return null;
+      const storeLatest = {};
+      state.priceHistory.forEach(p => {
+        const pn = p.normalizedName || normName(p.itemName);
+        if (pn === target || pn.includes(target) || target.includes(pn)) {
+          if (!storeLatest[p.store]) storeLatest[p.store] = p;
+        }
+      });
+      const entries = Object.values(storeLatest);
+      if (!entries.length) return null;
+      entries.sort((a, b) => Number(a.price) - Number(b.price));
+      return entries[0];
+    }
+
+    function renderListTab() {
+      // Populate category select once
+      const catSel = document.getElementById('qa-category');
+      if (catSel && !catSel.options.length) {
+        catSel.innerHTML = CATEGORIES.map(c => `<option value="${c.id}">${c.emoji} ${c.name}</option>`).join('');
       }
 
-      renderRecommender();
-      document.getElementById('active-left-count').textContent = state.activeList.filter(i => !i.isChecked).length;
+      // Populate autocomplete datalist
+      const dl = document.getElementById('catalog-suggestions');
+      if (dl) {
+        dl.innerHTML = state.items.filter(i => !i.isOneTime).map(i => `<option value="${esc(i.name)}">`).join('');
+      }
 
-      const container = document.getElementById('active-list-container');
-      const checkoutBox = document.getElementById('checkout-box');
+      // Session button & banner
+      const banner = document.getElementById('live-session-banner');
+      const startBtn = document.getElementById('btn-start-session');
+      if (state.session.active) {
+        banner.classList.remove('hidden');
+        document.getElementById('live-session-text').textContent = `🛒 ${state.session.shopperName || 'נחמן'} נמצא כרגע בקניות ב-${state.session.store || 'סופר'}`;
+        startBtn.classList.add('opacity-60');
+      } else {
+        banner.classList.add('hidden');
+        startBtn.classList.remove('opacity-60');
+      }
 
-      if (state.activeList.length === 0) {
-        checkoutBox.classList.add('hidden');
+      // Filter active items
+      const inListItems = state.items.filter(i => i.inList);
+      const checkedCount = inListItems.filter(i => i.checked).length;
+      const remainingCount = inListItems.length - checkedCount;
+
+      // Badge on bottom nav
+      const navBadge = document.getElementById('nav-list-badge');
+      navBadge.textContent = remainingCount;
+      navBadge.classList.toggle('hidden', remainingCount === 0);
+      navBadge.classList.toggle('flex', remainingCount > 0);
+
+      // Smart Clean visibility
+      const cleanBox = document.getElementById('smart-clean-box');
+      if (checkedCount > 0) {
+        cleanBox.classList.remove('hidden');
+        document.getElementById('smart-clean-label').textContent = `נקה פריטים שנקנו (${checkedCount})`;
+      } else {
+        cleanBox.classList.add('hidden');
+      }
+
+      const q = (document.getElementById('list-search')?.value || '').trim().toLowerCase();
+      let filtered = inListItems.filter(i => {
+        if (state.listFilter === 'remaining' && i.checked) return false;
+        if (state.listFilter === 'checked' && !i.checked) return false;
+        if (q && !i.name.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const container = document.getElementById('shopping-list-container');
+      if (!filtered.length) {
         container.innerHTML = `
-          <div class="bg-white rounded-2xl p-8 text-center border border-slate-200/80 shadow-sm space-y-2.5">
+          <div class="bg-white rounded-2xl p-8 text-center border border-slate-200/80 shadow-sm space-y-2">
             <div class="text-4xl">🧺</div>
-            <div class="font-extrabold text-slate-800 text-sm">הרשימה הפעילה ריקה</div>
-            <p class="text-xs text-slate-500">עברו ל"בניית רשימה" כדי לסמן מוצרים מהמאגר, או הוסיפו פריט חד-פעמי.</p>
-            <button onclick="switchTab('build')" class="mt-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow-sm transition">
-              מעבר לבניית רשימה
-            </button>
+            <div class="font-extrabold text-slate-800 text-sm">${inListItems.length ? 'אין פריטים התואמים לסינון' : 'הרשימה ריקה כרגע'}</div>
+            <p class="text-xs text-slate-500">הוסיפו מוצר למעלה או בחרו מהמאגר הקבוע.</p>
           </div>`;
         return;
       }
 
-      checkoutBox.classList.remove('hidden');
-
-      const grouped = {};
-      state.activeList.forEach(item => {
-        const key = item.categoryId || 'one_time';
-        if (!grouped[key]) grouped[key] = [];
-        grouped[key].push(item);
-      });
-
-      const catIds = Object.keys(grouped).sort((a, b) => {
-        if (a === 'one_time') return 1;
-        if (b === 'one_time') return -1;
-        const oa = state.categories.find(c => c.id === a)?.order ?? 99;
-        const ob = state.categories.find(c => c.id === b)?.order ?? 99;
-        return oa - ob;
-      });
-
-      container.innerHTML = catIds.map(catId => {
-        const catName = catId === 'one_time' ? 'שונות / חד-פעמי' : (state.categories.find(c => c.id === catId)?.name || 'שונות');
-        const items = grouped[catId].sort((a, b) => Number(a.isChecked) - Number(b.isChecked));
-        const leftCount = items.filter(i => !i.isChecked).length;
+      container.innerHTML = CATEGORIES.map(cat => {
+        const catItems = filtered.filter(i => i.category === cat.id)
+          .sort((a, b) => Number(a.checked) - Number(b.checked));
+        if (!catItems.length) return '';
 
         return `
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
-            <div class="bg-slate-50/90 px-4 py-2 border-b border-slate-100 flex items-center justify-between">
-              <span class="text-xs font-extrabold text-slate-700">${esc(catName)}</span>
-              <span class="text-[11px] font-bold text-slate-400">${leftCount}/${items.length}</span>
+            <div class="bg-emerald-50/70 px-3.5 py-2 border-b border-emerald-100 flex items-center justify-between">
+              <span class="text-xs font-extrabold text-emerald-900">${cat.emoji} ${cat.name}</span>
+              <span class="text-[11px] font-bold text-emerald-700 bg-white px-2 py-0.5 rounded-full border border-emerald-200">${catItems.length}</span>
             </div>
             <div class="divide-y divide-slate-100">
-              ${items.map(entry => {
-                const cheapest = !entry.isOneTime && entry.masterItemId ? getCheapestStoreForItem(entry.masterItemId) : null;
-                const qtyTag = entry.quantity && String(entry.quantity) !== '1' ? `×${entry.quantity}` : '';
+              ${catItems.map(item => {
+                const hint = !item.checked ? getCheapestPriceHint(item.name) : null;
                 return `
-                  <div class="flex items-center justify-between px-3.5 py-3 gap-2 transition ${entry.isChecked ? 'bg-slate-50/80 opacity-65' : ''}">
-                    <button onclick="toggleActiveItemChecked('${entry.id}')" class="flex-1 flex items-center gap-3 text-right min-w-0">
-                      <span class="w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 text-xs font-black transition ${entry.isChecked ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 bg-white'}">
-                        ${entry.isChecked ? '✓' : ''}
+                  <div class="flex items-center justify-between px-3.5 py-3 gap-2 transition ${item.checked ? 'bg-slate-50/80 opacity-65' : ''}">
+                    <button onclick="toggleItemChecked('${item.id}')" class="flex-1 flex items-center gap-3 text-right min-w-0">
+                      <span class="w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 text-xs font-black transition ${item.checked ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 bg-white'}">
+                        ${item.checked ? '✓' : ''}
                       </span>
                       <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1.5 flex-wrap">
-                          <span class="text-sm font-bold ${entry.isChecked ? 'line-through text-slate-400' : 'text-slate-800'}">${esc(entry.name || entry.customName)}</span>
-                          ${qtyTag ? `<span class="bg-emerald-100 text-emerald-800 text-[11px] font-extrabold px-2 py-0.5 rounded-full">${esc(qtyTag)}</span>` : ''}
-                          ${entry.isOneTime ? `<span class="bg-sky-100 text-sky-700 text-[10px] font-bold px-1.5 py-0.5 rounded-md">חד-פעמי</span>` : ''}
+                          <span class="text-sm font-bold ${item.checked ? 'line-through text-slate-400' : 'text-slate-800'}">${esc(item.name)}</span>
+                          ${item.quantity && item.quantity !== '1' ? `<span class="bg-emerald-100 text-emerald-800 text-[11px] font-extrabold px-2 py-0.5 rounded-full">${esc(item.quantity)}</span>` : ''}
+                          ${item.isOneTime ? `<span class="bg-sky-100 text-sky-700 text-[10px] font-bold px-1.5 py-0.5 rounded-md">חד-פעמי</span>` : ''}
                         </div>
-                        ${entry.note ? `<div class="text-xs text-emerald-700 font-medium mt-0.5 truncate">📝 ${esc(entry.note)}</div>` : ''}
-                        ${cheapest && !entry.isChecked ? `<div class="text-[10px] text-slate-500 mt-0.5">הכי זול: <b class="text-emerald-700">${esc(cheapest.storeName)} ₪${cheapest.price.toFixed(2)}</b></div>` : ''}
+                        ${hint ? `<div class="text-[10px] text-slate-500 mt-0.5">הכי זול: <b class="text-emerald-700">${esc(hint.store)} ₪${Number(hint.price).toFixed(2)}</b></div>` : ''}
                       </div>
                     </button>
-                    <button onclick="openQtyNoteModal('${entry.id}')" title="ערוך כמות/הערה" class="shrink-0 w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-sm">✎</button>
-                  </div>`;
+                    <button onclick="openEditItemModal('${item.id}')" title="עריכה" class="shrink-0 w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs">✎</button>
+                  </div>
+                `;
               }).join('')}
             </div>
-          </div>`;
+          </div>
+        `;
       }).join('');
     }
 
     // =========================================================================
-    // 10. לשונית 2: בניית רשימה (אקורדיון + עריכת מאגר)
+    // SMART DUAL GEMINI KEY SELECTION & AUTOMATIC FAILOVER
     // =========================================================================
-    window.toggleCat = (catId) => { state.openCats[catId] = !state.openCats[catId]; renderBuildTab(); };
-    window.toggleAllCategories = () => {
-      const anyClosed = state.categories.some(c => !state.openCats[c.id]);
-      state.categories.forEach(c => { state.openCats[c.id] = anyClosed; });
-      renderBuildTab();
-    };
+    function resolveGeminiKeys() {
+      const email = (state.user?.email || '').toLowerCase();
+      const nEmail = (state.aiKeys.nachmanEmail || '').toLowerCase();
+      const rEmail = (state.aiKeys.rutiEmail || '').toLowerCase();
+      const nKey = (state.aiKeys.nachmanKey || '').trim();
+      const rKey = (state.aiKeys.rutiKey || '').trim();
 
-    window.toggleMasterItem = async (masterId, checked) => {
-      const m = state.masterItems.find(x => x.id === masterId);
-      if (!m) return;
+      let primary = null;
+      let backup = null;
 
-      if (checked) {
-        if (state.activeList.some(a => a.masterItemId === masterId)) return;
-        const id = uid('act');
-        const payload = {
-          id, masterItemId: m.id, customName: '', name: m.name, categoryId: m.categoryId,
-          quantity: 1, note: '', isChecked: false, isOneTime: false,
-          updatedBy: state.nickname, updatedByEmail: state.user?.email || '', updatedAt: Date.now()
-        };
-        if (state.mode === 'firebase') {
-          await setDoc(doc(db, 'activeList', id), payload);
-        } else {
-          state.activeList.push(payload);
-          saveDemoState();
-          renderAll();
-        }
+      if (email && nEmail && email === nEmail) {
+        if (nKey) primary = { key: nKey, owner: 'נחמן' };
+        if (rKey) backup = { key: rKey, owner: 'רותי' };
+      } else if (email && rEmail && email === rEmail) {
+        if (rKey) primary = { key: rKey, owner: 'רותי' };
+        if (nKey) backup = { key: nKey, owner: 'נחמן' };
+      } else if (nEmail && email !== nEmail) {
+        if (rKey) primary = { key: rKey, owner: 'רותי' };
+        if (nKey) backup = { key: nKey, owner: 'נחמן' };
       } else {
-        const existing = state.activeList.find(a => a.masterItemId === masterId);
-        if (!existing) return;
-        if (state.mode === 'firebase') {
-          await deleteDoc(doc(db, 'activeList', existing.id));
-        } else {
-          state.activeList = state.activeList.filter(a => a.id !== existing.id);
-          saveDemoState();
-          renderAll();
-        }
+        if (nKey) primary = { key: nKey, owner: 'נחמן' };
+        if (rKey) backup = { key: rKey, owner: 'רותי' };
       }
-    };
 
-    function renderBuildTab() {
-      const container = document.getElementById('build-categories-container');
-      const q = (document.getElementById('build-search').value || '').trim().toLowerCase();
-      document.getElementById('build-search-clear').classList.toggle('hidden', !q);
-
-      const anyClosed = state.categories.some(c => !state.openCats[c.id]);
-      document.getElementById('btn-toggle-all-cats').textContent = anyClosed ? 'פתח הכל' : 'סגור הכל';
-
-      const activeMap = new Map();
-      state.activeList.forEach(a => { if (a.masterItemId) activeMap.set(a.masterItemId, a); });
-
-      let html = '';
-      state.categories.forEach(cat => {
-        let items = state.masterItems.filter(m => m.categoryId === cat.id);
-        if (q) {
-          items = items.filter(m => m.name.toLowerCase().includes(q));
-          if (!items.length) return;
-        }
-
-        const selCount = items.filter(m => activeMap.has(m.id)).length;
-        const isOpen = q ? true : !!state.openCats[cat.id];
-
-        html += `
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
-            <div class="flex items-center justify-between px-4 py-3 hover:bg-slate-50 transition">
-              <button onclick="toggleCat('${cat.id}')" class="flex-1 flex items-center gap-2.5 text-right min-w-0">
-                <span class="font-extrabold text-slate-900 text-sm truncate">${esc(cat.name)}</span>
-                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${selCount > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
-                  ${selCount > 0 ? `${selCount} ברשימה` : items.length}
-                </span>
-              </button>
-              <div class="flex items-center gap-1 shrink-0">
-                <button onclick="openEditCategoryModal('${cat.id}')" title="ערוך קטגוריה" class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-xs">✎</button>
-                <button onclick="toggleCat('${cat.id}')" class="w-7 h-7 flex items-center justify-center text-slate-400">
-                  <svg class="w-5 h-5 transition-transform ${isOpen ? 'rotate-180' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                </button>
-              </div>
-            </div>
-            ${isOpen ? `
-              <div class="border-t border-slate-100 divide-y divide-slate-50">
-                ${items.map(item => {
-                  const act = activeMap.get(item.id);
-                  const checked = !!act;
-                  const meta = [];
-                  if (act?.quantity && String(act.quantity) !== '1') meta.push(`כמות: ${act.quantity}`);
-                  if (act?.note) meta.push(act.note);
-                  return `
-                    <div class="flex items-center justify-between px-4 py-2.5 gap-2 ${checked ? 'bg-emerald-50/60' : ''}">
-                      <label class="flex-1 flex items-center gap-3 cursor-pointer py-0.5 min-w-0">
-                        <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleMasterItem('${item.id}', this.checked)" class="w-5 h-5 rounded-md accent-emerald-600 cursor-pointer shrink-0">
-                        <div class="min-w-0">
-                          <div class="text-sm ${checked ? 'font-extrabold text-emerald-900' : 'font-medium text-slate-800'} truncate">${esc(item.name)}</div>
-                          ${meta.length ? `<div class="text-[11px] text-emerald-700 font-semibold truncate">${esc(meta.join(' • '))}</div>` : ''}
-                        </div>
-                      </label>
-                      <div class="flex items-center gap-1 shrink-0">
-                        ${checked ? `<button onclick="openQtyNoteModal('${act.id}')" class="bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2.5 py-1.5 rounded-xl shadow-sm">כמות/הערה</button>` : ''}
-                        <button onclick="openEditMasterItemModal('${item.id}')" title="ערוך/מחק מוצר" class="w-7 h-7 rounded-lg text-slate-300 hover:text-slate-600 hover:bg-slate-100 text-xs">⋮</button>
-                      </div>
-                    </div>`;
-                }).join('')}
-              </div>` : ''}
-          </div>`;
-      });
-
-      container.innerHTML = html || `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200/80">לא נמצאו מוצרים עבור "${esc(q)}"</div>`;
+      if (!primary && backup) { primary = backup; backup = null; }
+      return { primary, backup };
     }
 
-    // מודאלים של כמות/הערה, פריט חד-פעמי, הוספה/עריכת מוצר וקטגוריה
-    window.openQtyNoteModal = (activeId) => {
-      const entry = state.activeList.find(a => a.id === activeId);
-      if (!entry) return;
-      window.openModal(`כמות והערה: ${entry.name || entry.customName}`, `
-        <div class="space-y-4">
-          <p class="text-xs text-slate-500">נשמר לקנייה הנוכחית בלבד ולא משנה את המאגר הקבוע.</p>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">כמות</label>
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="stepQty(-1)" class="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 font-black text-lg">-</button>
-              <input type="text" id="qn-qty" value="${esc(entry.quantity || 1)}" class="flex-1 text-center bg-slate-50 border border-slate-200 rounded-xl py-2.5 text-base font-extrabold">
-              <button type="button" onclick="stepQty(1)" class="w-11 h-11 rounded-xl bg-emerald-100 hover:bg-emerald-200 font-black text-lg text-emerald-800">+</button>
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">הערה קצרה</label>
-            <input type="text" id="qn-note" value="${esc(entry.note || '')}" placeholder="למשל: 2 שמיניות וניל" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
-          </div>
-          <button onclick="saveQtyNote('${entry.id}')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm py-3 rounded-xl shadow-md">שמור</button>
-        </div>
-      `);
-    };
-
-    window.stepQty = (d) => {
-      const inp = document.getElementById('qn-qty');
-      inp.value = Math.max(1, (parseFloat(inp.value) || 1) + d);
-    };
-
-    window.saveQtyNote = async (activeId) => {
-      const quantity = document.getElementById('qn-qty').value.trim() || 1;
-      const note = document.getElementById('qn-note').value.trim();
-      if (state.mode === 'firebase') {
-        await updateDoc(doc(db, 'activeList', activeId), {
-          quantity, note, updatedBy: state.nickname, updatedByEmail: state.user?.email || '', updatedAt: Date.now()
-        });
-      } else {
-        const e = state.activeList.find(a => a.id === activeId);
-        if (e) { e.quantity = quantity; e.note = note; }
-        saveDemoState();
-        renderAll();
+    async function callGeminiAPI(apiKey, payload) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if (!res.ok || json.error) {
+        throw new Error(json?.error?.message || `HTTP ${res.status}`);
       }
-      window.closeModal();
-      showToast('הכמות וההערה עודכנו');
-    };
-
-    window.openOneTimeModal = () => {
-      const opts = `<option value="one_time">שונות / חד-פעמי</option>` +
-        state.categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
-      window.openModal('הוספת פריט חד-פעמי', `
-        <div class="space-y-3">
-          <p class="text-xs text-slate-500">נכנס לרשימה הפעילה בלבד ולא נשמר במאגר הקבוע.</p>
-          <input type="text" id="ot-name" placeholder="שם הפריט (למשל: פרחים לשבת)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
-          <div class="grid grid-cols-2 gap-2">
-            <input type="text" id="ot-qty" value="1" placeholder="כמות" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
-            <select id="ot-cat" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">${opts}</select>
-          </div>
-          <input type="text" id="ot-note" placeholder="הערה (אופציונלי)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
-          <button onclick="submitOneTime()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm py-3 rounded-xl shadow-md">הוסף לרשימה הפעילה</button>
-        </div>
-      `);
-    };
-
-    window.submitOneTime = async () => {
-      const name = document.getElementById('ot-name').value.trim();
-      if (!name) return showToast('נא להזין שם פריט', 'error');
-      const id = uid('ot');
-      const payload = {
-        id, masterItemId: null, customName: name, name,
-        categoryId: document.getElementById('ot-cat').value,
-        quantity: document.getElementById('ot-qty').value.trim() || 1,
-        note: document.getElementById('ot-note').value.trim(),
-        isChecked: false, isOneTime: true,
-        updatedBy: state.nickname, updatedByEmail: state.user?.email || '', updatedAt: Date.now()
-      };
-      if (state.mode === 'firebase') {
-        await setDoc(doc(db, 'activeList', id), payload);
-      } else {
-        state.activeList.push(payload);
-        saveDemoState();
-        renderAll();
-      }
-      window.closeModal();
-      showToast(`"${name}" נוסף כפריט חד-פעמי`);
-    };
-
-    window.openAddMasterOrCatModal = () => {
-      const catOpts = state.categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
-      window.openModal('הוספה למאגר הקבוע', `
-        <div class="space-y-5">
-          <div class="space-y-2.5">
-            <div class="text-xs font-extrabold text-emerald-700">הוספת מוצר קבוע חדש</div>
-            <input type="text" id="nm-name" placeholder="שם המוצר" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
-            <select id="nm-cat" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">${catOpts}</select>
-            <label class="flex items-center gap-2 text-xs font-bold text-slate-700">
-              <input type="checkbox" id="nm-active" checked class="w-4 h-4 accent-emerald-600"> הוסף מיד גם לרשימה הפעילה
-            </label>
-            <button onclick="submitNewMaster()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs py-2.5 rounded-xl">שמור מוצר קבוע</button>
-          </div>
-          <div class="border-t border-slate-100 pt-4 space-y-2.5">
-            <div class="text-xs font-extrabold text-slate-700">או הוספת קטגוריה חדשה</div>
-            <div class="flex gap-2">
-              <input type="text" id="nc-name" placeholder="שם הקטגוריה" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm">
-              <button onclick="submitNewCat()" class="bg-slate-800 text-white font-bold text-xs px-4 py-2 rounded-xl">צור</button>
-            </div>
-          </div>
-        </div>
-      `);
-    };
-
-    window.submitNewMaster = async () => {
-      const name = document.getElementById('nm-name').value.trim();
-      const categoryId = document.getElementById('nm-cat').value;
-      const addActive = document.getElementById('nm-active').checked;
-      if (!name) return showToast('נא להזין שם מוצר', 'error');
-      const mId = uid('m');
-      state.masterItems.push({ id: mId, name, categoryId, aliases: [] });
-      state.openCats[categoryId] = true;
-      await persistCatalog();
-      if (addActive) await window.toggleMasterItem(mId, true);
-      window.closeModal();
-      showToast(`"${name}" נוסף למאגר`);
-    };
-
-    window.submitNewCat = async () => {
-      const name = document.getElementById('nc-name').value.trim();
-      if (!name) return showToast('נא להזין שם קטגוריה', 'error');
-      const cId = uid('cat');
-      state.categories.push({ id: cId, name, order: state.categories.length });
-      state.openCats[cId] = true;
-      await persistCatalog();
-      window.closeModal();
-      showToast(`הקטגוריה "${name}" נוצרה`);
-    };
-
-    window.openEditMasterItemModal = (masterId) => {
-      const m = state.masterItems.find(x => x.id === masterId);
-      if (!m) return;
-      window.openModal('עריכת מוצר קבוע', `
-        <div class="space-y-3">
-          <input type="text" id="em-name" value="${esc(m.name)}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
-          <div class="flex gap-2">
-            <button onclick="saveEditMaster('${m.id}')" class="flex-1 bg-emerald-600 text-white font-extrabold text-sm py-2.5 rounded-xl">שמור שינוי</button>
-            <button onclick="deleteMaster('${m.id}')" class="bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs px-4 py-2.5 rounded-xl">מחק</button>
-          </div>
-        </div>
-      `);
-    };
-
-    window.saveEditMaster = async (id) => {
-      const name = document.getElementById('em-name').value.trim();
-      if (!name) return;
-      const m = state.masterItems.find(x => x.id === id);
-      if (m) m.name = name;
-      await persistCatalog();
-      window.closeModal();
-      showToast('המוצר עודכן');
-    };
-
-    window.deleteMaster = async (id) => {
-      state.masterItems = state.masterItems.filter(x => x.id !== id);
-      await persistCatalog();
-      window.closeModal();
-      showToast('המוצר נמחק מהמאגר');
-    };
-
-    window.openEditCategoryModal = (catId) => {
-      const c = state.categories.find(x => x.id === catId);
-      if (!c) return;
-      window.openModal('עריכת קטגוריה', `
-        <div class="space-y-3">
-          <input type="text" id="ec-name" value="${esc(c.name)}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
-          <div class="flex gap-2">
-            <button onclick="saveEditCat('${c.id}')" class="flex-1 bg-emerald-600 text-white font-extrabold text-sm py-2.5 rounded-xl">שמור</button>
-            <button onclick="deleteCat('${c.id}')" class="bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs px-4 py-2.5 rounded-xl">מחק</button>
-          </div>
-        </div>
-      `);
-    };
-
-    window.saveEditCat = async (id) => {
-      const name = document.getElementById('ec-name').value.trim();
-      if (!name) return;
-      const c = state.categories.find(x => x.id === id);
-      if (c) c.name = name;
-      await persistCatalog();
-      window.closeModal();
-      showToast('הקטגוריה עודכנה');
-    };
-
-    window.deleteCat = async (id) => {
-      state.categories = state.categories.filter(x => x.id !== id);
-      state.masterItems = state.masterItems.filter(m => m.categoryId !== id);
-      await persistCatalog();
-      window.closeModal();
-      showToast('הקטגוריה נמחקה');
-    };
+      return json;
+    }
 
     // =========================================================================
-    // 11. לשונית 3: סריקת קבלות (Gemini 2.5 Flash + Aliases + היסטוריה)
+    // TAB 2: RECEIPT SCANNER (Client Compression + Gemini 2.5 Flash + Failover)
     // =========================================================================
     window.handleReceiptFileChange = (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      document.getElementById('receipt-file-name').textContent = file.name;
       const reader = new FileReader();
       reader.onload = () => {
-        state.receiptDataUrl = reader.result;
-        document.getElementById('receipt-preview-img').src = state.receiptDataUrl;
-        document.getElementById('receipt-preview-wrap').classList.remove('hidden');
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 1600;
+          let w = img.width, h = img.height;
+          if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const compressed = canvas.toDataURL('image/jpeg', 0.82);
+          state.receiptImageBase64 = compressed;
+          document.getElementById('receipt-preview-img').src = compressed;
+          document.getElementById('receipt-file-info').textContent = `${file.name} (${w}×${h})`;
+          document.getElementById('receipt-preview-wrap').classList.remove('hidden');
+        };
+        img.src = reader.result;
       };
       reader.readAsDataURL(file);
     };
 
-    function autoMatchMaster(rawName) {
-      const clean = (rawName || '').trim().toLowerCase();
-      if (!clean) return '';
-      for (const m of state.masterItems) {
-        if ((m.aliases || []).some(a => a.toLowerCase() === clean)) return m.id;
-      }
-      for (const m of state.masterItems) {
-        if (m.name.toLowerCase() === clean) return m.id;
-      }
-      for (const m of state.masterItems) {
-        const mn = m.name.toLowerCase();
-        if (clean.includes(mn) || mn.includes(clean)) return m.id;
-      }
-      return '';
-    }
+    window.clearReceiptImage = () => {
+      state.receiptImageBase64 = null;
+      document.getElementById('receipt-preview-wrap').classList.add('hidden');
+      document.getElementById('receipt-camera-input').value = '';
+      document.getElementById('receipt-gallery-input').value = '';
+    };
 
-    window.runGeminiOCR = async () => {
-      const geminiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
-      if (!geminiKey) {
-        return showToast('נא להזין מפתח Gemini API בלשונית "הגדרות וסופרים" קודם', 'alert', 4500);
+    window.analyzeReceiptWithAI = async () => {
+      const { primary, backup } = resolveGeminiKeys();
+      if (!primary) {
+        showToast('לא הוגדר מפתח Gemini AI. פותח הגדרות...', 'alert');
+        openSettingsModal();
+        return;
       }
-      if (!state.receiptDataUrl) {
+      if (!state.receiptImageBase64) {
         return showToast('נא לצלם או לבחור תמונת קבלה קודם', 'alert');
       }
 
-      const btn = document.getElementById('btn-run-ocr');
+      const btn = document.getElementById('btn-analyze-receipt');
       btn.disabled = true;
-      btn.textContent = '⏳ מפענח קבלה...';
+      btn.innerHTML = '<span>⏳</span><span>מנתח קבלה...</span>';
+
+      const base64Data = state.receiptImageBase64.split(',')[1];
+      const payload = {
+        contents: [{
+          role: 'user',
+          parts: [
+            {
+              text: 'נתח את הקבלה הישראלית שבתמונה והחזר אך ורק JSON תקני במבנה הבא בעברית: {"store":"שם הסופר או ריק","date":"YYYY-MM-DD או ריק","total":0,"items":[{"name":"שם מוצר נקי בעברית","quantity":1,"unitPrice":0,"totalPrice":0}]}. התעלם משורות מע"מ, עודף, אמצעי תשלום או סיכומי ביניים.'
+            },
+            { inlineData: { mimeType: 'image/jpeg', data: base64Data } }
+          ]
+        }],
+        generationConfig: { responseMimeType: 'application/json' }
+      };
 
       try {
-        const m = state.receiptDataUrl.match(/^data:(.*?);base64,(.*)$/);
-        const mimeType = m ? m[1] : 'image/jpeg';
-        const data = m ? m[2] : '';
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`;
+        let json;
+        try {
+          json = await callGeminiAPI(primary.key, payload);
+        } catch (primaryErr) {
+          if (backup && backup.key !== primary.key) {
+            showToast(`המפתח הראשי (${primary.owner}) עמוס — עובר אוטומטית למפתח הגיבוי (${backup.owner})...`, 'info', 4000);
+            json = await callGeminiAPI(backup.key, payload);
+          } else {
+            throw primaryErr;
+          }
+        }
 
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{
-              role: 'user',
-              parts: [
-                { text: 'חלץ מהקבלה הישראלית שבתמונה רק את שורות המוצרים שנקנו ומחירם בשקלים. התעלם מסיכום, מע"מ, עודף, שקיות, אמצעי תשלום או הנחות כלליות. החזר JSON מערך של אובייקטים בפורמט [{"rawName":"...","price":12.90}].' },
-                { inlineData: { mimeType, data } }
-              ]
-            }],
-            generationConfig: { responseMimeType: 'application/json' }
-          })
-        });
-
-        const json = await res.json();
         const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!text) throw new Error(json?.error?.message || 'לא התקבל פלט מהמודל');
+        if (!text) throw new Error('לא התקבל פלט תקין מהמודל');
         const parsed = JSON.parse(text);
-        state.draftRows = parsed.map(r => ({
-          id: uid('dr'),
-          rawName: String(r.rawName || '').trim(),
-          price: Number(r.price) || 0,
-          masterItemId: autoMatchMaster(r.rawName)
-        }));
-        renderDraftRows();
-        showToast(`זוהו ${state.draftRows.length} שורות מהקבלה!`);
+
+        // Apply parsed store/date if matched
+        if (parsed.date && /^\d{4}-\d{2}-\d{2}$/.test(parsed.date)) {
+          document.getElementById('scan-date-input').value = parsed.date;
+        }
+        if (parsed.store) {
+          const matchedStore = state.stores.find(s => parsed.store.includes(s) || s.includes(parsed.store));
+          if (matchedStore) document.getElementById('scan-store-select').value = matchedStore;
+        }
+
+        const items = Array.isArray(parsed.items) ? parsed.items.map(it => ({
+          name: String(it.name || '').trim(),
+          quantity: Number(it.quantity) || 1,
+          unitPrice: Number(it.unitPrice) || Number(it.totalPrice) || 0,
+          totalPrice: Number(it.totalPrice) || Number(it.unitPrice) || 0
+        })) : [];
+
+        state.parsedReceipt = {
+          total: Number(parsed.total) || items.reduce((s, i) => s + i.totalPrice, 0),
+          items
+        };
+        renderParsedReceipt();
+        showToast(`זוהו ${items.length} מוצרים מהקבלה!`);
       } catch (err) {
-        showToast(`שגיאה בפענוח: ${err.message}`, 'error', 4500);
+        showToast(`שגיאה בניתוח הקבלה: ${err.message}`, 'error', 5000);
       } finally {
         btn.disabled = false;
-        btn.textContent = '✨ פענח קבלה עם AI';
+        btn.innerHTML = '<span>✨</span><span>נתח קבלה עם AI</span>';
       }
     };
 
-    window.loadSampleReceipt = () => {
-      const samples = [
-        { rawName: 'מילקי וניל 8*', price: 24.90 },
-        { rawName: 'חלב תנובה 3% 1ל', price: 7.10 },
-        { rawName: 'במבה אסם 80ג', price: 4.90 },
-        { rawName: 'עגבניות שרי סלסלה', price: 11.90 },
-        { rawName: 'פילה סלמון טרי קג', price: 79.90 }
-      ];
-      state.draftRows = samples.map(s => ({
-        id: uid('dr'),
-        rawName: s.rawName,
-        price: s.price,
-        masterItemId: autoMatchMaster(s.rawName) || (s.rawName.includes('מילקי') ? autoMatchMaster('מעדנים') : '')
-      }));
-      renderDraftRows();
-      showToast('נטענה קבלת דוגמה לאימות!');
+    window.addEmptyParsedRow = () => {
+      if (!state.parsedReceipt) state.parsedReceipt = { total: 0, items: [] };
+      state.parsedReceipt.items.push({ name: '', quantity: 1, unitPrice: 0, totalPrice: 0 });
+      renderParsedReceipt();
     };
 
-    window.addEmptyDraftRow = () => {
-      state.draftRows.push({ id: uid('dr'), rawName: '', price: 0, masterItemId: '' });
-      renderDraftRows();
+    window.updateParsedRow = (idx, field, val) => {
+      if (!state.parsedReceipt?.items[idx]) return;
+      const row = state.parsedReceipt.items[idx];
+      if (field === 'name') row.name = val;
+      else if (field === 'quantity') row.quantity = parseFloat(val) || 1;
+      else if (field === 'unitPrice') {
+        row.unitPrice = parseFloat(val) || 0;
+        row.totalPrice = +(row.unitPrice * row.quantity).toFixed(2);
+      } else if (field === 'totalPrice') {
+        row.totalPrice = parseFloat(val) || 0;
+      }
+      recalcParsedTotal();
     };
-    window.updateDraftRow = (idx, k, v) => {
-      if (!state.draftRows[idx]) return;
-      state.draftRows[idx][k] = k === 'price' ? (parseFloat(v) || 0) : v;
-    };
-    window.removeDraftRow = (idx) => { state.draftRows.splice(idx, 1); renderDraftRows(); };
-    window.clearDraftRows = () => { state.draftRows = []; renderDraftRows(); };
 
-    function renderDraftRows() {
-      const card = document.getElementById('draft-verify-card');
-      const box = document.getElementById('draft-rows-container');
-      document.getElementById('draft-count-badge').textContent = `${state.draftRows.length} שורות`;
-      if (!state.draftRows.length) { card.classList.add('hidden'); return; }
+    window.removeParsedRow = (idx) => {
+      if (!state.parsedReceipt) return;
+      state.parsedReceipt.items.splice(idx, 1);
+      recalcParsedTotal();
+      renderParsedReceipt();
+    };
+
+    function recalcParsedTotal() {
+      if (!state.parsedReceipt) return;
+      const sum = state.parsedReceipt.items.reduce((acc, i) => acc + (Number(i.totalPrice) || 0), 0);
+      state.parsedReceipt.total = +sum.toFixed(2);
+      const inp = document.getElementById('parsed-total-input');
+      if (inp) inp.value = state.parsedReceipt.total;
+    }
+
+    window.clearParsedReceipt = () => {
+      state.parsedReceipt = null;
+      document.getElementById('parsed-receipt-card').classList.add('hidden');
+    };
+
+    function renderParsedReceipt() {
+      const card = document.getElementById('parsed-receipt-card');
+      if (!state.parsedReceipt || !state.parsedReceipt.items.length) {
+        card.classList.add('hidden');
+        return;
+      }
       card.classList.remove('hidden');
+      document.getElementById('parsed-items-count').textContent = `${state.parsedReceipt.items.length} פריטים`;
+      document.getElementById('parsed-total-input').value = state.parsedReceipt.total;
 
-      const sortedMaster = [...state.masterItems].sort((a, b) => a.name.localeCompare(b.name, 'he'));
-      box.innerHTML = state.draftRows.map((r, i) => `
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
-          <div class="flex items-center gap-2">
-            <input type="text" value="${esc(r.rawName)}" placeholder="שם בקבלה" onchange="updateDraftRow(${i},'rawName',this.value)" class="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
-            <div class="relative w-24 shrink-0">
-              <input type="number" step="0.1" value="${r.price}" onchange="updateDraftRow(${i},'price',this.value)" dir="ltr" class="w-full bg-white border border-slate-200 rounded-lg pr-2 pl-5 py-1.5 text-xs font-extrabold text-left">
-              <span class="absolute left-2 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">₪</span>
-            </div>
-            <button onclick="removeDraftRow(${i})" class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 font-bold text-xs shrink-0">✕</button>
+      document.getElementById('parsed-items-list').innerHTML = state.parsedReceipt.items.map((it, idx) => `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-center gap-1.5">
+          <input type="text" value="${esc(it.name)}" placeholder="שם מוצר" onchange="updateParsedRow(${idx},'name',this.value)" class="flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-semibold">
+          <input type="number" step="0.1" value="${it.quantity}" title="כמות" onchange="updateParsedRow(${idx},'quantity',this.value)" dir="ltr" class="w-12 bg-white border border-slate-200 rounded-lg px-1 py-1.5 text-xs text-center font-bold">
+          <div class="relative w-20 shrink-0">
+            <input type="number" step="0.01" value="${it.unitPrice}" title="מחיר יחידה" onchange="updateParsedRow(${idx},'unitPrice',this.value)" dir="ltr" class="w-full bg-white border border-slate-200 rounded-lg pr-1.5 pl-4 py-1.5 text-xs font-extrabold text-left">
+            <span class="absolute left-1.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400">₪</span>
           </div>
-          <select onchange="updateDraftRow(${i},'masterItemId',this.value)" class="w-full bg-white border ${r.masterItemId ? 'border-emerald-300 text-emerald-900' : 'border-amber-300 text-amber-900'} rounded-lg px-2.5 py-1.5 text-xs font-bold">
-            <option value="">-- שייך למוצר קבוע מהמאגר --</option>
-            ${sortedMaster.map(m => `<option value="${m.id}" ${m.id === r.masterItemId ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}
-          </select>
+          <button onclick="removeParsedRow(${idx})" class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 font-bold text-xs shrink-0">✕</button>
         </div>
       `).join('');
     }
 
-    window.saveVerifiedReceiptPrices = async () => {
-      const storeId = document.getElementById('scan-store-select').value;
-      const storeName = state.stores.find(s => s.id === storeId)?.name || '';
-      const date = document.getElementById('scan-date-input').value || new Date().toISOString().split('T')[0];
+    window.saveParsedReceipt = async () => {
+      if (!state.parsedReceipt?.items.length) return;
+      const store = document.getElementById('scan-store-select').value;
+      const date = document.getElementById('scan-date-input').value || todayStr();
+      const total = parseFloat(document.getElementById('parsed-total-input').value) || state.parsedReceipt.total;
+      const validItems = state.parsedReceipt.items.filter(i => i.name.trim() && (i.unitPrice > 0 || i.totalPrice > 0));
+      if (!validItems.length) return showToast('נא להזין לפחות מוצר אחד עם מחיר', 'alert');
 
-      const valid = state.draftRows.filter(r => r.masterItemId && r.price > 0);
-      if (!valid.length) return showToast('נא לשייך לפחות מוצר אחד עם מחיר תקין', 'alert');
-
-      let catalogChanged = false;
-      const batch = state.mode === 'firebase' ? writeBatch(db) : null;
-
-      valid.forEach(r => {
-        const m = state.masterItems.find(x => x.id === r.masterItemId);
-        const id = uid('ph');
-        const rec = {
-          id, masterItemId: r.masterItemId, itemName: m?.name || r.rawName,
-          storeId, storeName, price: Number(r.price), date,
-          rawReceiptName: r.rawName.trim(), createdAt: Date.now()
-        };
-        if (state.mode === 'firebase') {
-          batch.set(doc(db, 'priceHistory', id), rec);
-        } else {
-          state.priceHistory.unshift(rec);
-        }
-        if (m && r.rawName.trim()) {
-          m.aliases = m.aliases || [];
-          if (!m.aliases.some(a => a.toLowerCase() === r.rawName.trim().toLowerCase())) {
-            m.aliases.push(r.rawName.trim());
-            catalogChanged = true;
-          }
-        }
-      });
+      const receiptId = uid('rcpt');
+      const receiptDoc = { id: receiptId, store, date, total, items: validItems, createdAt: Date.now() };
 
       if (state.mode === 'firebase') {
+        const batch = writeBatch(db);
+        batch.set(doc(db, 'receipts', receiptId), receiptDoc);
+        validItems.forEach(it => {
+          const phId = uid('ph');
+          batch.set(doc(db, 'priceHistory', phId), {
+            id: phId,
+            itemName: it.name.trim(),
+            normalizedName: normName(it.name),
+            store,
+            price: Number(it.unitPrice) || Number(it.totalPrice),
+            date,
+            receiptId,
+            createdAt: Date.now()
+          });
+        });
         await batch.commit();
-      }
-      if (catalogChanged) await persistCatalog();
-      else if (state.mode === 'demo') saveDemoState();
-
-      state.draftRows = [];
-      renderAll();
-      showToast(`נשמרו ${valid.length} מחירים ל"${storeName}" והכינויים נלמדו!`);
-    };
-
-    window.openManualPriceModal = () => {
-      const sortedMaster = [...state.masterItems].sort((a, b) => a.name.localeCompare(b.name, 'he'));
-      const today = new Date().toISOString().split('T')[0];
-      window.openModal('הוספת מחיר ידנית', `
-        <div class="space-y-3">
-          <select id="mp-item" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
-            ${sortedMaster.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}
-          </select>
-          <div class="grid grid-cols-2 gap-2">
-            <select id="mp-store" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold">
-              ${state.stores.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}
-            </select>
-            <input type="number" step="0.1" id="mp-price" placeholder="מחיר ₪" dir="ltr" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold text-left">
-          </div>
-          <input type="date" id="mp-date" value="${today}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
-          <button onclick="submitManualPrice()" class="w-full bg-emerald-600 text-white font-extrabold text-sm py-3 rounded-xl">שמור מחיר</button>
-        </div>
-      `);
-    };
-
-    window.submitManualPrice = async () => {
-      const masterItemId = document.getElementById('mp-item').value;
-      const storeId = document.getElementById('mp-store').value;
-      const price = parseFloat(document.getElementById('mp-price').value);
-      const date = document.getElementById('mp-date').value;
-      if (!(price > 0)) return showToast('נא להזין מחיר תקין', 'error');
-
-      const m = state.masterItems.find(x => x.id === masterItemId);
-      const s = state.stores.find(x => x.id === storeId);
-      const id = uid('ph');
-      const rec = {
-        id, masterItemId, itemName: m?.name || '', storeId, storeName: s?.name || '',
-        price, date, rawReceiptName: 'הזנה ידנית', createdAt: Date.now()
-      };
-      if (state.mode === 'firebase') {
-        await setDoc(doc(db, 'priceHistory', id), rec);
       } else {
-        state.priceHistory.unshift(rec);
-        saveDemoState();
+        state.receipts.unshift(receiptDoc);
+        validItems.forEach(it => {
+          state.priceHistory.unshift({
+            id: uid('ph'),
+            itemName: it.name.trim(),
+            normalizedName: normName(it.name),
+            store,
+            price: Number(it.unitPrice) || Number(it.totalPrice),
+            date,
+            receiptId,
+            createdAt: Date.now()
+          });
+        });
+        saveDemo();
         renderAll();
       }
-      window.closeModal();
-      showToast('המחיר נשמר');
-    };
 
-    window.deletePriceRecord = async (id) => {
-      if (state.mode === 'firebase') {
-        await deleteDoc(doc(db, 'priceHistory', id));
-      } else {
-        state.priceHistory = state.priceHistory.filter(p => p.id !== id);
-        saveDemoState();
-        renderAll();
-      }
-      showToast('רשומת המחיר נמחקה');
-    };
-
-    window.renderPriceHistory = () => {
-      const box = document.getElementById('price-history-list');
-      const q = (document.getElementById('price-history-filter')?.value || '').trim().toLowerCase();
-      const list = state.priceHistory.filter(p => {
-        if (!q) return true;
-        return (p.itemName || '').toLowerCase().includes(q) || (p.storeName || '').toLowerCase().includes(q);
-      });
-      if (!list.length) {
-        box.innerHTML = `<div class="text-xs text-slate-400 text-center py-5">אין עדיין היסטוריית מחירים</div>`;
-        return;
-      }
-      box.innerHTML = list.slice(0, 40).map(p => `
-        <div class="flex items-center justify-between bg-slate-50 border border-slate-100 rounded-xl px-3 py-2 text-xs gap-2">
-          <div class="min-w-0">
-            <div class="font-bold text-slate-800 truncate">${esc(p.itemName || p.rawReceiptName)}</div>
-            <div class="text-[10px] text-slate-500">${esc(p.storeName)} • ${esc(p.date)}</div>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <span class="font-extrabold text-emerald-700 text-sm">₪${Number(p.price).toFixed(2)}</span>
-            <button onclick="deletePriceRecord('${p.id}')" class="text-slate-400 hover:text-rose-600 font-bold">✕</button>
-          </div>
-        </div>
-      `).join('');
+      clearParsedReceipt();
+      clearReceiptImage();
+      showToast(`הקבלה מ"${store}" נשמרה (${validItems.length} מחירים עודכנו)!`);
     };
 
     function renderScanTab() {
       const sel = document.getElementById('scan-store-select');
       const prev = sel.value;
-      sel.innerHTML = state.stores.map(s => `<option value="${s.id}" ${s.id === prev ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
+      sel.innerHTML = state.stores.map(s => `<option value="${esc(s)}" ${s === prev ? 'selected' : ''}>${esc(s)}</option>`).join('');
       const dt = document.getElementById('scan-date-input');
-      if (!dt.value) dt.value = new Date().toISOString().split('T')[0];
-      renderDraftRows();
-      window.renderPriceHistory();
+      if (!dt.value) dt.value = todayStr();
+
+      const statusBar = document.getElementById('scan-key-status-bar');
+      const { primary, backup } = resolveGeminiKeys();
+      if (primary) {
+        statusBar.className = 'rounded-2xl p-3 border bg-emerald-50 border-emerald-200 text-emerald-900 flex items-center justify-between gap-2 text-xs';
+        statusBar.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+            <span class="font-bold truncate">מפתח AI פעיל: <b>${esc(primary.owner)}</b>${backup ? ` (גיבוי: ${esc(backup.owner)})` : ''}</span>
+          </div>
+          <button onclick="openSettingsModal()" class="shrink-0 text-emerald-700 font-extrabold underline">הגדרות</button>
+        `;
+      } else {
+        statusBar.className = 'rounded-2xl p-3 border bg-amber-50 border-amber-200 text-amber-900 flex items-center justify-between gap-2 text-xs';
+        statusBar.innerHTML = `
+          <div class="font-bold">⚠️ טרם הוגדרו מפתחות Gemini AI לסריקה</div>
+          <button onclick="openSettingsModal()" class="shrink-0 bg-amber-500 hover:bg-amber-600 text-white font-extrabold px-3 py-1.5 rounded-xl">הגדר מפתחות</button>
+        `;
+      }
     }
 
     // =========================================================================
-    // 12. לשונית 4: הגדרות וסופרים
+    // TAB 3: PRICE COMPARISON & RECEIPTS HISTORY
     // =========================================================================
-    window.openQuickAddStoreModal = () => {
-      window.openModal('הוספת סופר חדש', `
-        <div class="space-y-3">
-          <input type="text" id="qs-name" placeholder="שם הסופר" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
-          <button onclick="submitQuickStore()" class="w-full bg-emerald-600 text-white font-extrabold text-sm py-3 rounded-xl">הוסף סופר</button>
-        </div>
-      `);
+    window.toggleReceiptsHistory = () => {
+      state.receiptsHistoryOpen = !state.receiptsHistoryOpen;
+      document.getElementById('receipts-history-body').classList.toggle('hidden', !state.receiptsHistoryOpen);
+      document.getElementById('receipts-chevron').classList.toggle('rotate-180', state.receiptsHistoryOpen);
     };
 
-    window.submitQuickStore = async () => {
-      const name = document.getElementById('qs-name').value.trim();
-      if (!name) return;
-      state.stores.push({ id: uid('store'), name });
-      await persistCatalog();
-      window.closeModal();
-      showToast(`הסופר "${name}" נוסף`);
-    };
-
-    window.addStoreFromSettings = async () => {
-      const inp = document.getElementById('new-store-input');
-      const name = inp.value.trim();
-      if (!name) return showToast('נא להזין שם סופר', 'error');
-      if (state.stores.some(s => s.name === name)) return showToast('סופר זה כבר קיים', 'alert');
-      state.stores.push({ id: uid('store'), name });
-      inp.value = '';
-      await persistCatalog();
-      showToast(`הסופר "${name}" נוסף`);
-    };
-
-    window.deleteStore = async (storeId) => {
-      if (state.stores.length <= 1) return showToast('חייב להישאר לפחות סופר אחד', 'alert');
-      state.stores = state.stores.filter(s => s.id !== storeId);
-      await persistCatalog();
-      showToast('הסופר הוסר');
-    };
-
-    window.saveGeminiKey = () => {
-      const val = document.getElementById('gemini-key-input').value.trim();
-      localStorage.setItem(GEMINI_KEY_STORAGE, val);
-      showToast(val ? 'מפתח Gemini נשמר מקומית במכשיר' : 'מפתח Gemini נמחק מהמכשיר');
-    };
-
-    window.requestNotifPermission = async () => {
-      if (!('Notification' in window)) return showToast('הדפדפן לא תומך בהתראות מערכת', 'info');
-      const p = await Notification.requestPermission();
-      showToast(p === 'granted' ? 'התראות אושרו!' : 'התראות לא אושרו', p === 'granted' ? 'success' : 'alert');
-    };
-
-    window.testLiveAlert = () => triggerLiveAlert('🔔 בדיקת התראה: נוסף חלב לרשימה באמצע הקנייה!');
-
-    window.openClearAllStep1 = () => {
-      window.openModal('ניקוי מלא של הרשימה הפעילה', `
-        <div class="space-y-3">
-          <p class="text-sm text-slate-700">למחוק את <b>כל ${state.activeList.length} הפריטים</b> מהרשימה הפעילה?</p>
-          <div class="flex gap-2">
-            <button onclick="openClearAllStep2()" class="flex-1 bg-rose-600 text-white font-bold py-2.5 rounded-xl text-sm">כן, המשך</button>
-            <button onclick="closeModal()" class="flex-1 bg-slate-100 text-slate-700 font-bold py-2.5 rounded-xl text-sm">ביטול</button>
-          </div>
-        </div>
-      `);
-    };
-
-    window.openClearAllStep2 = () => {
-      window.openModal('אישור סופי', `
-        <div class="space-y-3">
-          <p class="text-sm text-rose-700 font-bold">פעולה זו תרוקן לחלוטין את הרשימה הפעילה ותכבה את מצב "אני בסופר".</p>
-          <button onclick="executeClearAll()" class="w-full bg-rose-600 text-white font-extrabold py-3 rounded-xl text-sm">נקה הכל עכשיו</button>
-        </div>
-      `);
-    };
-
-    window.executeClearAll = async () => {
+    window.deleteReceipt = async (id) => {
       if (state.mode === 'firebase') {
         const batch = writeBatch(db);
-        state.activeList.forEach(i => batch.delete(doc(db, 'activeList', i.id)));
-        batch.set(doc(db, 'meta', 'session'), { ...state.session, active: false });
+        batch.delete(doc(db, 'receipts', id));
+        state.priceHistory.filter(p => p.receiptId === id).forEach(p => batch.delete(doc(db, 'priceHistory', p.id)));
         await batch.commit();
       } else {
-        state.activeList = [];
-        state.session = { ...state.session, active: false };
-        saveDemoState();
+        state.receipts = state.receipts.filter(r => r.id !== id);
+        state.priceHistory = state.priceHistory.filter(p => p.receiptId !== id);
+        saveDemo();
         renderAll();
       }
-      window.closeModal();
-      showToast('כל הרשימה הפעילה נוקתה');
+      showToast('הקבלה והמחירים שלה נמחקו');
     };
 
-    function renderSettingsTab() {
-      const acc = document.getElementById('account-card');
-      if (state.mode === 'firebase' && state.user) {
-        acc.innerHTML = `
-          <div class="flex items-center gap-3 min-w-0">
-            ${state.user.photoURL ? `<img src="${esc(state.user.photoURL)}" class="w-10 h-10 rounded-full border border-slate-200 shrink-0" referrerpolicy="no-referrer">` : `<div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-black shrink-0">G</div>`}
-            <div class="min-w-0">
-              <div class="text-sm font-extrabold text-slate-900 truncate">${esc(state.user.displayName || 'משתמש Google')}</div>
-              <div class="text-[11px] text-slate-500 truncate" dir="ltr">${esc(state.user.email || '')}</div>
-            </div>
+    window.openManualPriceModal = () => {
+      window.openModal('הוספת מחיר ידנית', `
+        <div class="space-y-3">
+          <input type="text" id="mp-name" placeholder="שם המוצר (למשל: חלב 3%)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold">
+          <div class="grid grid-cols-2 gap-2">
+            <select id="mp-store" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2.5 text-sm font-bold">
+              ${state.stores.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('')}
+            </select>
+            <input type="number" step="0.01" id="mp-price" placeholder="מחיר ₪" dir="ltr" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold text-left">
           </div>
-          <button onclick="handleLogout()" class="shrink-0 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3 py-2 rounded-xl">התנתק</button>
-        `;
+          <input type="date" id="mp-date" value="${todayStr()}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
+          <button onclick="submitManualPrice()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm py-3 rounded-xl">שמור מחיר</button>
+        </div>
+      `);
+    };
+
+    window.submitManualPrice = async () => {
+      const itemName = document.getElementById('mp-name').value.trim();
+      const store = document.getElementById('mp-store').value;
+      const price = parseFloat(document.getElementById('mp-price').value);
+      const date = document.getElementById('mp-date').value || todayStr();
+      if (!itemName || !(price > 0)) return showToast('נא להזין שם מוצר ומחיר תקין', 'error');
+
+      const id = uid('ph');
+      const rec = { id, itemName, normalizedName: normName(itemName), store, price, date, receiptId: null, createdAt: Date.now() };
+      if (state.mode === 'firebase') await setDoc(doc(db, 'priceHistory', id), rec);
+      else { state.priceHistory.unshift(rec); saveDemo(); renderAll(); }
+      window.closeModal();
+      showToast('המחיר נשמר בהשוואת המחירים');
+    };
+
+    window.renderPricesTab = () => {
+      const q = (document.getElementById('price-search-input')?.value || '').trim().toLowerCase();
+
+      // Group priceHistory by normalizedName -> latest price per store
+      const byProduct = {};
+      state.priceHistory.forEach(p => {
+        const key = p.normalizedName || normName(p.itemName);
+        if (!key) return;
+        if (q && !key.includes(q) && !(p.store || '').toLowerCase().includes(q)) return;
+        if (!byProduct[key]) byProduct[key] = { displayName: p.itemName, stores: {} };
+        if (!byProduct[key].stores[p.store]) {
+          byProduct[key].stores[p.store] = { store: p.store, price: Number(p.price), date: p.date };
+        }
+      });
+
+      const products = Object.values(byProduct).sort((a, b) => a.displayName.localeCompare(b.displayName, 'he'));
+      document.getElementById('compared-products-count').textContent = `${products.length} מוצרים`;
+
+      const listEl = document.getElementById('price-comparison-list');
+      if (!products.length) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-2xl p-7 text-center border border-slate-200/80 shadow-sm space-y-1.5">
+            <div class="text-3xl">📊</div>
+            <div class="text-sm font-extrabold text-slate-700">אין עדיין נתוני מחירים</div>
+            <p class="text-xs text-slate-500">סרקו קבלה או הוסיפו מחיר ידנית כדי לראות השוואה בין הסופרים.</p>
+          </div>`;
       } else {
-        acc.innerHTML = `
-          <div>
-            <div class="text-sm font-extrabold text-amber-800">מצב תצוגה מקומית (בדיקה)</div>
-            <div class="text-[11px] text-slate-500">הנתונים נשמרים בדפדפן זה בלבד</div>
-          </div>
-          <button onclick="handleLogout()" class="shrink-0 bg-emerald-600 text-white text-xs font-bold px-3 py-2 rounded-xl">התחבר</button>
-        `;
+        listEl.innerHTML = products.map(prod => {
+          const storeRows = Object.values(prod.stores).sort((a, b) => a.price - b.price);
+          const cheapest = storeRows[0];
+          const mostExpensive = storeRows[storeRows.length - 1];
+          const savings = storeRows.length > 1 ? +(mostExpensive.price - cheapest.price).toFixed(2) : 0;
+
+          return `
+            <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-extrabold text-sm text-slate-900 truncate">${esc(prod.displayName)}</span>
+                ${savings > 0 ? `<span class="shrink-0 bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">חיסכון ₪${savings.toFixed(2)}</span>` : ''}
+              </div>
+              <div class="space-y-1.5">
+                ${storeRows.map((row, idx) => `
+                  <div class="flex items-center justify-between rounded-xl px-3 py-2 text-xs ${idx === 0 ? 'bg-emerald-50 border border-emerald-200' : 'bg-slate-50 border border-slate-100'}">
+                    <div class="flex items-center gap-1.5">
+                      <span class="font-extrabold ${idx === 0 ? 'text-emerald-900' : 'text-slate-700'}">${esc(row.store)}</span>
+                      ${idx === 0 ? `<span class="bg-emerald-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-md">הזול ביותר</span>` : ''}
+                      <span class="text-[10px] text-slate-400">${esc(row.date || '')}</span>
+                    </div>
+                    <span class="font-black ${idx === 0 ? 'text-emerald-700 text-sm' : 'text-slate-700'}">₪${row.price.toFixed(2)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
       }
 
-      const onCls = 'py-2.5 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 font-extrabold text-sm transition';
-      const offCls = 'py-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-extrabold text-sm transition';
-      document.getElementById('nick-btn-nachman').className = state.nickname === 'נחמן' ? onCls : offCls;
-      document.getElementById('nick-btn-ruti').className = state.nickname === 'רותי' ? onCls : offCls;
-
-      document.getElementById('settings-stores-list').innerHTML = state.stores.map(s => `
-        <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
-          <span class="text-sm font-bold text-slate-800">${esc(s.name)}</span>
-          ${state.stores.length > 1 ? `<button onclick="deleteStore('${s.id}')" class="text-xs font-bold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg">מחק</button>` : ''}
-        </div>
-      `).join('');
-
-      const gk = document.getElementById('gemini-key-input');
-      if (gk && !gk.value) gk.value = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
-    }
+      // Receipts History
+      document.getElementById('receipts-count-badge').textContent = state.receipts.length;
+      const rcptBody = document.getElementById('receipts-history-body');
+      if (!state.receipts.length) {
+        rcptBody.innerHTML = `<div class="text-xs text-slate-400 text-center py-4">עדיין לא נשמרו קבלות</div>`;
+      } else {
+        rcptBody.innerHTML = state.receipts.map(r => `
+          <details class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+            <summary class="px-3.5 py-2.5 flex items-center justify-between cursor-pointer text-xs list-none">
+              <div>
+                <div class="font-extrabold text-slate-900">🏪 ${esc(r.store)} • ${esc(r.date)}</div>
+                <div class="text-[11px] text-slate-500">${(r.items || []).length} פריטים</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="font-black text-emerald-700 text-sm">₪${Number(r.total || 0).toFixed(2)}</span>
+                <button onclick="event.preventDefault(); deleteReceipt('${r.id}')" class="text-rose-500 hover:bg-rose-50 px-1.5 py-1 rounded-lg font-bold">🗑️</button>
+              </div>
+            </summary>
+            <div class="border-t border-slate-100 px-3.5 py-2 bg-slate-50/70 space-y-1 text-[11px]">
+              ${(r.items || []).map(it => `
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-700">${esc(it.name)} ${it.quantity && it.quantity !== 1 ? `(×${it.quantity})` : ''}</span>
+                  <span class="font-bold text-slate-800">₪${Number(it.totalPrice || it.unitPrice || 0).toFixed(2)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </details>
+        `).join('');
+      }
+    };
 
     // =========================================================================
-    // 13. רינדור מרכזי ואירועי חיפוש
+    // SETTINGS MODAL (Dual Cloud Gemini Keys, Test Keys, Stores, PWA Icon PNG)
+    // =========================================================================
+    window.openSettingsModal = () => {
+      const k = state.aiKeys;
+      const myEmail = state.user?.email || '';
+      const nSet = !!k.nachmanKey;
+      const rSet = !!k.rutiKey;
+
+      window.openModal('הגדרות אפליקציה ⚙️', `
+        <div class="space-y-5">
+
+          <!-- Section 1: Cloud-Saved Dual Gemini API Keys -->
+          <div class="space-y-3">
+            <div class="text-sm font-extrabold text-slate-900">🔑 מפתחות Gemini AI לסריקת קבלות (שמורים בענן הפרטי)</div>
+            <p class="text-[11px] text-slate-500 leading-relaxed">
+              המפתחות נשמרים אך ורק ב-Firestore הנעול שלכם. האפליקציה בוחרת אוטומטית את המפתח של המשתמש המחובר, ועוברת אוטומטית למפתח השני כגיבוי אם יש עומס.
+            </p>
+
+            <!-- User 1: Nachman -->
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-slate-800">👨🏻 נחמן (משתמש 1)</span>
+                <span id="status-pill-nachman" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${nSet ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${nSet ? 'מוגדר' : 'לא מוגדר'}</span>
+              </div>
+              <div class="flex gap-1.5">
+                <input type="email" id="set-nachman-email" value="${esc(k.nachmanEmail)}" placeholder="מייל Google של נחמן" dir="ltr" class="flex-1 bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-left">
+                ${myEmail ? `<button type="button" onclick="document.getElementById('set-nachman-email').value='${esc(myEmail)}'" class="shrink-0 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold px-2 py-1.5 rounded-xl">שייך למייל שלי</button>` : ''}
+              </div>
+              <div class="relative">
+                <input type="password" id="set-nachman-key" value="${esc(k.nachmanKey)}" placeholder="מפתח Gemini API (AIza...)" dir="ltr" class="w-full bg-white border border-slate-200 rounded-xl pr-3 pl-9 py-2 text-xs font-mono text-left">
+                <button type="button" onclick="toggleKeyVis('set-nachman-key')" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-sm">👁️</button>
+              </div>
+              <div id="test-badge-nachman" class="hidden text-[11px] font-bold"></div>
+            </div>
+
+            <!-- User 2: Ruti -->
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-slate-800">👩🏻 רותי (משתמש 2)</span>
+                <span id="status-pill-ruti" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${rSet ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${rSet ? 'מוגדר' : 'לא מוגדר'}</span>
+              </div>
+              <div class="flex gap-1.5">
+                <input type="email" id="set-ruti-email" value="${esc(k.rutiEmail)}" placeholder="מייל Google של רותי" dir="ltr" class="flex-1 bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-left">
+                ${myEmail ? `<button type="button" onclick="document.getElementById('set-ruti-email').value='${esc(myEmail)}'" class="shrink-0 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold px-2 py-1.5 rounded-xl">שייך למייל שלי</button>` : ''}
+              </div>
+              <div class="relative">
+                <input type="password" id="set-ruti-key" value="${esc(k.rutiKey)}" placeholder="מפתח Gemini API (AIza...)" dir="ltr" class="w-full bg-white border border-slate-200 rounded-xl pr-3 pl-9 py-2 text-xs font-mono text-left">
+                <button type="button" onclick="toggleKeyVis('set-ruti-key')" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-sm">👁️</button>
+              </div>
+              <div id="test-badge-ruti" class="hidden text-[11px] font-bold"></div>
+            </div>
+
+            <div class="flex gap-2">
+              <button onclick="saveCloudAIKeys()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs py-2.5 px-3 rounded-xl shadow-sm transition">
+                💾 שמור מפתחות בענן
+              </button>
+              <button id="btn-test-keys" onclick="testCloudAIKeys()" class="bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-xs py-2.5 px-3.5 rounded-xl transition">
+                🧪 בדוק מפתחות
+              </button>
+            </div>
+          </div>
+
+          <!-- Section 2: Store Management -->
+          <div class="border-t border-slate-100 pt-4 space-y-2.5">
+            <div class="text-sm font-extrabold text-slate-900">🏪 ניהול סופרים</div>
+            <div id="modal-stores-list" class="flex flex-wrap gap-1.5">
+              ${state.stores.map(s => `
+                <span class="bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold px-2.5 py-1 rounded-xl flex items-center gap-1.5">
+                  <span>${esc(s)}</span>
+                  ${state.stores.length > 1 ? `<button onclick="removeStore('${esc(s)}')" class="text-rose-500 hover:text-rose-700 font-black">×</button>` : ''}
+                </span>
+              `).join('')}
+            </div>
+            <div class="flex gap-2">
+              <input type="text" id="new-store-name" placeholder="הוסף סופר חדש..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
+              <button onclick="addStore()" class="bg-emerald-600 text-white font-bold text-xs px-4 py-2 rounded-xl">הוסף</button>
+            </div>
+          </div>
+
+          <!-- Section 3: PWA App Icon -->
+          <div class="border-t border-slate-100 pt-4 space-y-2.5">
+            <div class="text-sm font-extrabold text-slate-900">📱 אייקון אפליקציה (PWA)</div>
+            <div class="flex items-center gap-3 bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3">
+              <img src="${window.__APP_ICON_192__}" alt="אייקון האפליקציה" class="w-14 h-14 rounded-2xl shadow-sm shrink-0">
+              <div class="flex-1 space-y-1.5">
+                <div class="text-[11px] text-emerald-900 font-semibold">האייקון מוגדר אוטומטית למסך הבית בטלפון.</div>
+                <button onclick="downloadAppIconPNG()" class="bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-800 font-extrabold text-[11px] px-3 py-1.5 rounded-xl shadow-sm transition">
+                  ⬇️ הורד אייקון PNG (512x512)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Account & Logout -->
+          <div class="border-t border-slate-100 pt-3 flex items-center justify-between text-xs">
+            <span class="text-slate-500 truncate" dir="ltr">${esc(myEmail || 'מצב בדיקה')}</span>
+            <button onclick="closeModal(); handleLogout();" class="text-rose-600 font-extrabold hover:underline shrink-0">התנתק</button>
+          </div>
+        </div>
+      `);
+    };
+
+    window.toggleKeyVis = (id) => {
+      const inp = document.getElementById(id);
+      if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+    };
+
+    window.saveCloudAIKeys = async () => {
+      const payload = {
+        nachmanEmail: document.getElementById('set-nachman-email').value.trim(),
+        nachmanKey: document.getElementById('set-nachman-key').value.trim(),
+        rutiEmail: document.getElementById('set-ruti-email').value.trim(),
+        rutiKey: document.getElementById('set-ruti-key').value.trim()
+      };
+      state.aiKeys = payload;
+      if (state.mode === 'firebase') await setDoc(doc(db, 'settings', 'aiKeys'), payload);
+      else saveDemo();
+      renderAll();
+      openSettingsModal();
+      showToast('מפתחות ה-Gemini נשמרו בענן הפרטי בהצלחה!');
+    };
+
+    window.testCloudAIKeys = async () => {
+      const nKey = document.getElementById('set-nachman-key').value.trim();
+      const rKey = document.getElementById('set-ruti-key').value.trim();
+      if (!nKey && !rKey) return showToast('נא להזין לפחות מפתח אחד לבדיקה', 'alert');
+
+      const btn = document.getElementById('btn-test-keys');
+      btn.disabled = true;
+      btn.textContent = 'בודק...';
+
+      const testOne = async (key, badgeId) => {
+        const badge = document.getElementById(badgeId);
+        if (!key) { badge.classList.add('hidden'); return; }
+        badge.classList.remove('hidden');
+        badge.className = 'text-[11px] font-bold text-slate-500';
+        badge.textContent = '⏳ בודק חיבור ל-Gemini...';
+        try {
+          await callGeminiAPI(key, {
+            contents: [{ role: 'user', parts: [{ text: 'Reply with OK' }] }],
+            generationConfig: { maxOutputTokens: 5 }
+          });
+          badge.className = 'text-[11px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg';
+          badge.textContent = '✅ המפתח תקין ופעיל!';
+        } catch (err) {
+          badge.className = 'text-[11px] font-extrabold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-lg';
+          badge.textContent = `❌ שגיאה: ${err.message}`;
+        }
+      };
+
+      await Promise.all([
+        testOne(nKey, 'test-badge-nachman'),
+        testOne(rKey, 'test-badge-ruti')
+      ]);
+
+      btn.disabled = false;
+      btn.textContent = '🧪 בדוק מפתחות';
+    };
+
+    window.addStore = async () => {
+      const inp = document.getElementById('new-store-name');
+      const name = inp.value.trim();
+      if (!name || state.stores.includes(name)) return;
+      state.stores.push(name);
+      if (state.mode === 'firebase') await setDoc(doc(db, 'settings', 'appConfig'), { stores: state.stores, staplesSeeded: true }, { merge: true });
+      else saveDemo();
+      openSettingsModal();
+      renderAll();
+      showToast(`הסופר "${name}" נוסף`);
+    };
+
+    window.removeStore = async (name) => {
+      if (state.stores.length <= 1) return;
+      state.stores = state.stores.filter(s => s !== name);
+      if (state.mode === 'firebase') await setDoc(doc(db, 'settings', 'appConfig'), { stores: state.stores, staplesSeeded: true }, { merge: true });
+      else saveDemo();
+      openSettingsModal();
+      renderAll();
+    };
+
+    window.downloadAppIconPNG = () => {
+      const a = document.createElement('a');
+      a.href = window.__APP_ICON_512__;
+      a.download = 'icon-512.png';
+      a.click();
+      showToast('האייקון ירד כקובץ icon-512.png');
+    };
+
+    // =========================================================================
+    // MASTER RENDER
     // =========================================================================
     function renderAll() {
-      renderHeader();
-      if (state.activeTab === 'active') renderActiveTab();
-      if (state.activeTab === 'build') renderBuildTab();
+      updateNotifBellUI();
+      if (state.activeTab === 'list') renderListTab();
       if (state.activeTab === 'scan') renderScanTab();
-      if (state.activeTab === 'settings') renderSettingsTab();
+      if (state.activeTab === 'prices') window.renderPricesTab();
     }
-
-    document.getElementById('build-search').addEventListener('input', () => renderBuildTab());
-    document.getElementById('build-search-clear').addEventListener('click', () => {
-      document.getElementById('build-search').value = '';
-      renderBuildTab();
-    });
   </script>
 </body>
 </html>
