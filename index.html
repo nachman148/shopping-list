@@ -171,65 +171,83 @@
       <!-- =====================================================================
            לשונית 1: אני בסופר (מסך ראשי)
            ===================================================================== -->
-      <section id="tab-active" class="tab-view space-y-3">
+      <section id="tab-active" class="tab-view space-y-2.5">
 
-        <!-- כרטיס מתג "אני בסופר" -->
-        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-2.5">
-          <div class="flex items-center justify-between gap-3">
+        <!-- כרטיס קנייה פעילה קומפקטי ("אני בסופר") -->
+        <div class="bg-white rounded-2xl px-3 py-2.5 shadow-sm border border-slate-200/80 space-y-2">
+          <div class="flex items-center justify-between gap-2">
             <div class="min-w-0">
-              <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+              <div class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5 leading-tight">
                 <span>🏃‍♂️</span>
-                <span>מצב "אני בסופר"</span>
-              </h2>
-              <p class="text-[11px] text-slate-500 mt-0.5">מקפיץ התראה, צליל ורטט אם בן/בת הזוג מוסיפים מוצר</p>
+                <span id="session-card-title" class="truncate">מצב "אני בסופר"</span>
+              </div>
+              <p id="session-card-sub" class="text-[11px] text-slate-500 truncate mt-0.5">התראה חיה כשבן/בת הזוג מוסיפים מוצר</p>
             </div>
-            <button id="btn-toggle-session" onclick="toggleShoppingSession()" class="shrink-0 px-4 py-2.5 rounded-xl text-xs font-extrabold shadow-sm transition active:scale-95 bg-emerald-600 text-white">
+            <button id="btn-toggle-session" onclick="toggleShoppingSession()" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold shadow-sm transition active:scale-95 bg-emerald-600 text-white">
               הפעל
             </button>
           </div>
           <div id="session-store-row" class="hidden pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-            <span class="text-xs font-bold text-emerald-800">באיזה סופר נמצאים?</span>
-            <select id="session-store-select" onchange="updateSessionStore(this.value)" class="bg-emerald-50 border border-emerald-300 text-emerald-900 rounded-xl px-3 py-1.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+            <span class="text-xs font-bold text-emerald-800">סופר נוכחי:</span>
+            <select id="session-store-select" onchange="updateSessionStore(this.value)" class="bg-emerald-50 border border-emerald-300 text-emerald-900 rounded-xl px-2.5 py-1 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
           </div>
         </div>
 
-        <!-- כרטיס המלצת סופר חכמה -->
-        <div class="bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-700 text-white rounded-2xl p-4 shadow-md space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold text-emerald-100 flex items-center gap-1.5">
+        <!-- כרטיס המלצת סופר חכמה קומפקטי -->
+        <div class="bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-700 text-white rounded-2xl px-3.5 py-2.5 shadow-md space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-emerald-100 flex items-center gap-1">
               <span>💡</span> המלצת סופר חכמה
             </span>
-            <span id="rec-count-badge" class="bg-white/20 text-[11px] font-bold px-2.5 py-0.5 rounded-full">0 פריטים</span>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-full-comparison" onclick="openFullComparisonModal()" class="hidden bg-white/20 hover:bg-white/30 transition rounded-lg py-0.5 px-2 text-[11px] font-extrabold">
+                📊 השוואה מלאה
+              </button>
+              <span id="rec-count-badge" class="bg-white/20 text-[11px] font-bold px-2 py-0.5 rounded-full">0 פריטים</span>
+            </div>
           </div>
           <div id="rec-body" class="text-sm"></div>
-          <button id="btn-full-comparison" onclick="openFullComparisonModal()" class="hidden w-full bg-white/15 hover:bg-white/25 transition rounded-xl py-2 px-3 text-xs font-extrabold">
-            📊 השוואה מלאה בין כל הסופרים
-          </button>
         </div>
 
         <!-- כפתור פריט חד-פעמי + מונה נשארו -->
         <div class="flex items-center gap-2">
-          <button onclick="openOneTimeModal()" class="flex-1 bg-white hover:bg-emerald-50 active:scale-[0.99] border-2 border-emerald-600 text-emerald-700 font-extrabold text-xs py-2.5 px-3 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+          <button onclick="openOneTimeModal()" class="flex-1 bg-white hover:bg-emerald-50 active:scale-[0.99] border-2 border-emerald-600 text-emerald-700 font-extrabold text-xs py-2 px-3 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
             <span class="text-base leading-none">+</span>
             <span>פריט חד-פעמי</span>
           </button>
-          <div class="bg-white border border-slate-200 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 shrink-0 shadow-sm">
+          <div class="bg-white border border-slate-200 px-3 py-2 rounded-xl text-xs font-bold text-slate-600 shrink-0 shadow-sm">
             נשארו: <span id="active-left-count" class="text-emerald-600 font-extrabold">0</span>
           </div>
         </div>
 
         <!-- רשימת הקנייה הפעילה מקובצת לפי קטגוריות -->
-        <div id="active-list-container" class="space-y-3"></div>
+        <div id="active-list-container" class="space-y-2.5"></div>
 
         <!-- כפתור סיימתי קנייה חכם -->
-        <div id="checkout-box" class="hidden pt-2 space-y-1.5">
-          <button onclick="handleSmartCheckout()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold text-sm py-3.5 px-4 rounded-2xl shadow-lg flex items-center justify-center gap-2 transition">
+        <div id="checkout-box" class="hidden pt-1 space-y-1.5">
+          <button onclick="handleSmartCheckout()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold text-sm py-3 px-4 rounded-2xl shadow-lg flex items-center justify-center gap-2 transition">
             <span>✅</span>
             <span>סיימתי קנייה (נקה מה שנקנה)</span>
           </button>
           <p class="text-[11px] text-center text-slate-500">
             פריטים שלא סומנו ב-V יישארו לפעם הבאה, ומצב "אני בסופר" יכובה אוטומטית.
           </p>
+        </div>
+
+        <!-- באנר שחזור קנייה אחרונה (Undo) -->
+        <div id="last-checkout-banner" class="hidden bg-amber-50 border border-amber-200 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-sm">
+          <div class="min-w-0">
+            <div id="last-checkout-text" class="text-xs font-extrabold text-amber-900 truncate"></div>
+            <div id="last-checkout-sub" class="text-[10px] text-amber-700 truncate"></div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="restoreLastCheckout()" class="bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl shadow-sm transition">
+              ↩️ שחזר
+            </button>
+            <button type="button" onclick="dismissLastCheckout()" title="הסתר" class="w-7 h-7 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-bold flex items-center justify-center">
+              ✕
+            </button>
+          </div>
         </div>
       </section>
 
@@ -257,6 +275,17 @@
           </div>
         </div>
 
+        <!-- אזור הוספה מהירה לפי תדירות שימוש -->
+        <div id="build-quick-add-box" class="hidden bg-white rounded-2xl p-3 shadow-sm border border-emerald-200/80 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-emerald-800 flex items-center gap-1">
+              <span>⚡</span> הוספה מהירה (נפוצים אצלנו)
+            </span>
+            <span class="text-[10px] font-semibold text-slate-400">לחיצה להוספה/הסרה</span>
+          </div>
+          <div id="build-quick-add-chips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
         <div id="build-categories-container" class="space-y-2.5"></div>
       </section>
 
@@ -279,7 +308,7 @@
             </div>
             <div>
               <label class="block text-[11px] font-bold text-slate-600 mb-1">תאריך קנייה</label>
-              <input type="date" id="scan-date-input" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <input type="date" id="scan-date-input" onchange="saveReceiptDraftToStorage()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
             </div>
           </div>
 
@@ -313,13 +342,19 @@
 
         <!-- מסך אימות והתאמת מוצרים + Aliases + דילוג על מחירים זהים -->
         <div id="draft-verify-card" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-emerald-200 space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <h3 class="text-sm font-extrabold text-slate-900">אימות והתאמת שורות מהקבלה</h3>
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <h3 class="text-sm font-extrabold text-slate-900 truncate">אימות שורות מהקבלה</h3>
+              <span id="draft-saved-badge" class="hidden bg-slate-100 text-slate-500 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">טיוטה שמורה</span>
+            </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button id="btn-peek-receipt" type="button" onclick="openLastReceiptModal()" class="hidden text-[11px] font-bold text-emerald-700 hover:underline px-1.5 py-0.5">
                 👁️ הצג קבלה
               </button>
-              <span id="draft-count-badge" class="bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full">0 שורות</span>
+              <span id="draft-count-badge" class="bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2 py-0.5 rounded-full">0 שורות</span>
+              <button type="button" onclick="confirmClearDraftRows()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-extrabold px-2 py-0.5 rounded-lg transition">
+                🗑️ מחק הכל
+              </button>
             </div>
           </div>
 
@@ -352,7 +387,7 @@
               + הוסף מחיר ידנית
             </button>
           </div>
-          <input type="text" id="price-history-filter" oninput="renderPriceHistory()" placeholder="חפש מוצר או סופר..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <input type="text" id="price-history-filter" placeholder="חפש מוצר או סופר..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
           <div id="price-history-list" class="space-y-2 max-h-80 overflow-y-auto"></div>
         </div>
       </section>
@@ -526,7 +561,7 @@
       doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const APP_VERSION = 'v1.2';
+    const APP_VERSION = 'v1.3';
     const PRIMARY_GEMINI_MODEL = 'gemini-3.5-flash';
     const FALLBACK_GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest'];
     const OCR_FIRST_BYTE_TIMEOUT_MS = 20000;  // אם אין שום תגובה ראשונית תוך 20 שנ' -> מעבר מהיר לגיבוי
@@ -628,6 +663,10 @@
     const DEMO_STORAGE_KEY = 'nr_shopping_demo_v1';
     const GEMINI_KEY_STORAGE = 'nr_shopping_gemini_key';
     const NICKNAME_STORAGE = 'nr_shopping_nickname';
+    const RECEIPT_DRAFT_STORAGE = 'nr_shopping_receipt_draft_v1';
+    const FREQ_WINDOW_MS = 90 * 24 * 60 * 60 * 1000;      // חלון 90 יום לחישוב תדירות
+    const FREQ_RECENT_MS = 30 * 24 * 60 * 60 * 1000;      // משקל מוגבר ל-30 הימים האחרונים
+    const UNDO_CHECKOUT_TTL_MS = 48 * 60 * 60 * 1000;     // הצגת כפתור שחזור קנייה עד 48 שעות
 
     const state = {
       mode: 'auth', // 'auth' | 'firebase' | 'demo'
@@ -642,10 +681,13 @@
       latestPriceMap: new Map(),   // key: `${masterItemId}__${storeId}` -> latest record
       cheapestPriceMap: new Map(), // key: masterItemId -> { storeId, storeName, price, perKg }
       session: { active: false, shopperName: '', shopperEmail: '', storeId: '', storeName: '', startedAt: 0 },
+      lastCheckout: null,          // { items: [...], checkedOutAt: ts, by: name }
       aiKeys: { nachmanEmail: '', nachmanKey: '', rutiEmail: '', rutiKey: '' },
       openCats: {},
       draftRows: [],
       skippedUnchangedRows: [],
+      draftSavedStoreId: '',
+      draftSavedDate: '',
       receiptDataUrl: null,        // נשמר זמנית רק לניסיון חוזר אם נכשל/בוטל
       lastScannedReceiptUrl: null, // נשמר להצצה אופציונלית מתוך מסך האימות
       ocrAbortController: null
@@ -661,6 +703,44 @@
     const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     const normName = (s) => String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
     const parseQty = (v) => { const n = parseFloat(String(v ?? 1).replace(',', '.')); return !isNaN(n) && n > 0 ? n : 1; };
+
+    function debounce(fn, wait = 200) {
+      let timer = null;
+      return (...args) => {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => fn(...args), wait);
+      };
+    }
+
+    // חישוב ציון תדירות למוצר במאגר (מבוסס 90 הימים האחרונים עם עדיפות ל-30 הימים האחרונים)
+    function getItemFrequencyScore(m) {
+      if (!m) return 0;
+      const now = Date.now();
+      const uses = Array.isArray(m.recentUses) ? m.recentUses : [];
+      if (uses.length) {
+        let score = 0;
+        for (const ts of uses) {
+          const age = now - Number(ts || 0);
+          if (age >= 0 && age <= FREQ_WINDOW_MS) {
+            score += age <= FREQ_RECENT_MS ? 1.5 : 1.0;
+          }
+        }
+        return score;
+      }
+      return Number(m.useCount) > 0 ? Number(m.useCount) * 0.5 : 0;
+    }
+
+    function recordMasterItemUsage(m) {
+      if (!m) return;
+      const now = Date.now();
+      const cutoff = now - FREQ_WINDOW_MS;
+      const prev = Array.isArray(m.recentUses) ? m.recentUses : [];
+      const pruned = prev.filter(ts => Number(ts) >= cutoff).slice(-24);
+      pruned.push(now);
+      m.recentUses = pruned;
+      m.useCount = (Number(m.useCount) || 0) + 1;
+      m.lastUsedAt = now;
+    }
 
     function abortableSleep(ms, signal) {
       return new Promise((resolve, reject) => {
@@ -722,6 +802,7 @@
           activeList: state.activeList,
           priceHistory: state.priceHistory,
           session: state.session,
+          lastCheckout: state.lastCheckout,
           aiKeys: state.aiKeys
         }));
       } catch (e) {}
@@ -738,6 +819,7 @@
           state.activeList = parsed.activeList || [];
           state.priceHistory = parsed.priceHistory || [];
           state.session = parsed.session || { active: false, shopperName: '', shopperEmail: '', storeId: '', storeName: '', startedAt: 0 };
+          state.lastCheckout = parsed.lastCheckout || null;
           state.aiKeys = parsed.aiKeys || { nachmanEmail: '', nachmanKey: localStorage.getItem(GEMINI_KEY_STORAGE) || '', rutiEmail: '', rutiKey: '' };
           if (state.categories.length) {
             rebuildPriceIndex();
@@ -981,6 +1063,14 @@
           if (err.code === 'permission-denied') handleFirestorePermissionError();
         }));
 
+        // האזנה ל-meta/lastCheckout (שחזור קנייה אחרונה למניעת מחיקה שגויה)
+        unsubscribers.push(onSnapshot(doc(db, 'meta', 'lastCheckout'), (snap) => {
+          state.lastCheckout = snap.exists() ? snap.data() : null;
+          if (state.activeTab === 'active') renderLastCheckoutBanner();
+        }, (err) => {
+          if (err.code === 'permission-denied') handleFirestorePermissionError();
+        }));
+
       } catch (err) {
         if (err.code === 'permission-denied') {
           handleFirestorePermissionError();
@@ -1209,15 +1299,15 @@
       }
 
       const best = withPrices[0];
+      const partialTag = best.missing > 0 ? ` • השוואה חלקית` : '';
       body.innerHTML = `
-        <div class="bg-white/15 backdrop-blur-sm rounded-xl p-3 flex items-center justify-between gap-2">
-          <div>
-            <div class="text-[11px] text-emerald-100 font-semibold">הסופר המשתלם ביותר</div>
-            <div class="text-lg font-black">🏆 ${esc(best.storeName)}</div>
+        <div class="bg-white/15 backdrop-blur-sm rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-base font-black leading-tight truncate">🏆 ${esc(best.storeName)}</div>
+            <div class="text-[10px] text-emerald-100">מתומחר ${best.priced}/${best.totalMaster} פריטים${partialTag}</div>
           </div>
-          <div class="text-left">
-            <div class="text-xl font-black">₪${best.total.toFixed(1)}</div>
-            <div class="text-[11px] text-emerald-100">מתומחר ${best.priced}/${best.totalMaster} פריטים</div>
+          <div class="text-left shrink-0">
+            <div class="text-lg font-black leading-tight">₪${best.total.toFixed(1)}</div>
           </div>
         </div>
       `;
@@ -1309,36 +1399,136 @@
         endedAt: Date.now()
       };
 
+      const backupCheckout = {
+        items: checked.map(item => ({
+          id: item.id,
+          masterItemId: item.masterItemId || null,
+          customName: item.customName || '',
+          name: item.name || item.customName || '',
+          categoryId: item.categoryId || 'one_time',
+          quantity: item.quantity || 1,
+          note: item.note || '',
+          isOneTime: Boolean(item.isOneTime)
+        })),
+        checkedOutAt: Date.now(),
+        by: state.nickname
+      };
+
       if (state.mode === 'firebase') {
         const batch = writeBatch(db);
         checked.forEach(item => batch.delete(doc(db, 'activeList', item.id)));
         batch.set(doc(db, 'meta', 'session'), closedSession);
+        batch.set(doc(db, 'meta', 'lastCheckout'), backupCheckout);
         await batch.commit();
       } else {
         state.activeList = state.activeList.filter(i => !i.isChecked);
         state.session = closedSession;
+        state.lastCheckout = backupCheckout;
         saveDemoState();
         renderCurrentTab();
       }
-      showToast(`נוקו ${checked.length} פריטים שנקנו! נשארו ${left} לפעם הבאה.`);
+      showToast(`נוקו ${checked.length} פריטים שנקנו! נשארו ${left} לפעם הבאה (ניתן לשחזר למטה).`, 'success', 4000);
     };
+
+    window.restoreLastCheckout = async () => {
+      const items = state.lastCheckout?.items || [];
+      if (!items.length) return;
+
+      const toRestore = items.filter(it => {
+        const dup = state.activeList.find(a =>
+          (it.masterItemId && a.masterItemId === it.masterItemId) ||
+          normName(a.name || a.customName) === normName(it.name || it.customName)
+        );
+        return !dup;
+      });
+
+      const clearedBackup = { items: [], checkedOutAt: 0, by: '' };
+
+      if (state.mode === 'firebase') {
+        const batch = writeBatch(db);
+        toRestore.forEach(it => {
+          const docId = it.masterItemId ? `act_${it.masterItemId}` : (it.id || uid('ot'));
+          batch.set(doc(db, 'activeList', docId), {
+            id: docId,
+            masterItemId: it.masterItemId || null,
+            customName: it.customName || '',
+            name: it.name || it.customName || '',
+            categoryId: it.categoryId || 'one_time',
+            quantity: it.quantity || 1,
+            note: it.note || '',
+            isChecked: false,
+            isOneTime: Boolean(it.isOneTime),
+            updatedBy: state.nickname,
+            updatedByEmail: state.user?.email || '',
+            updatedAt: Date.now()
+          });
+        });
+        batch.set(doc(db, 'meta', 'lastCheckout'), clearedBackup);
+        await batch.commit();
+      } else {
+        toRestore.forEach(it => {
+          const docId = it.masterItemId ? `act_${it.masterItemId}` : (it.id || uid('ot'));
+          state.activeList.push({
+            ...it, id: docId, isChecked: false,
+            updatedBy: state.nickname, updatedByEmail: '', updatedAt: Date.now()
+          });
+        });
+        state.lastCheckout = clearedBackup;
+        saveDemoState();
+        renderCurrentTab();
+      }
+      showToast(toRestore.length ? `שוחזרו ${toRestore.length} פריטים לרשימה הפעילה!` : 'כל הפריטים כבר נמצאים ברשימה הפעילה.', 'success');
+    };
+
+    window.dismissLastCheckout = async () => {
+      const clearedBackup = { items: [], checkedOutAt: 0, by: '' };
+      state.lastCheckout = clearedBackup;
+      if (state.mode === 'firebase') {
+        await setDoc(doc(db, 'meta', 'lastCheckout'), clearedBackup);
+      } else {
+        saveDemoState();
+        renderLastCheckoutBanner();
+      }
+    };
+
+    function renderLastCheckoutBanner() {
+      const banner = document.getElementById('last-checkout-banner');
+      if (!banner) return;
+      const lc = state.lastCheckout;
+      const items = lc?.items || [];
+      const isFresh = lc?.checkedOutAt && (Date.now() - Number(lc.checkedOutAt)) <= UNDO_CHECKOUT_TTL_MS;
+      if (!items.length || !isFresh) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const timeStr = new Date(lc.checkedOutAt).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('last-checkout-text').textContent = `שחזור קנייה אחרונה (${items.length} פריטים)`;
+      document.getElementById('last-checkout-sub').textContent = `נוקה ע"י ${lc.by || 'בן/בת הזוג'} בשעה ${timeStr}`;
+      banner.classList.remove('hidden');
+    }
 
     function renderSessionCard() {
       const btn = document.getElementById('btn-toggle-session');
       const row = document.getElementById('session-store-row');
       const sel = document.getElementById('session-store-select');
+      const titleEl = document.getElementById('session-card-title');
+      const subEl = document.getElementById('session-card-sub');
 
       sel.innerHTML = state.stores.map(s =>
         `<option value="${esc(s.id)}" ${s.id === state.session.storeId ? 'selected' : ''}>${esc(s.name)}</option>`
       ).join('');
 
       if (state.session.active) {
-        btn.textContent = 'פעיל • כבה';
-        btn.className = 'shrink-0 px-4 py-2.5 rounded-xl text-xs font-extrabold shadow-sm transition active:scale-95 bg-amber-500 text-white';
+        titleEl.textContent = `${state.session.shopperName || 'נחמן'} בסופר עכשיו`;
+        subEl.textContent = state.session.storeName ? `קנייה פעילה ב${state.session.storeName}` : 'קנייה פעילה • התראות חיות פועלות';
+        btn.textContent = 'סיים / כבה';
+        btn.className = 'shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold shadow-sm transition active:scale-95 bg-amber-500 text-white';
         row.classList.remove('hidden');
       } else {
+        titleEl.textContent = 'מצב "אני בסופר"';
+        subEl.textContent = 'התראה חיה כשבן/בת הזוג מוסיפים מוצר';
         btn.textContent = 'הפעל';
-        btn.className = 'shrink-0 px-4 py-2.5 rounded-xl text-xs font-extrabold shadow-sm transition active:scale-95 bg-emerald-600 text-white';
+        btn.className = 'shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold shadow-sm transition active:scale-95 bg-emerald-600 text-white';
         row.classList.add('hidden');
       }
     }
@@ -1423,6 +1613,7 @@
       renderSessionCard();
       renderRecommender();
       renderActiveListOnly();
+      renderLastCheckoutBanner();
     }
 
     // =========================================================================
@@ -1454,8 +1645,11 @@
           quantity: 1, note: '', isChecked: false, isOneTime: false,
           updatedBy: state.nickname, updatedByEmail: state.user?.email || '', updatedAt: Date.now()
         };
+        recordMasterItemUsage(m);
         if (state.mode === 'firebase') {
           await setDoc(doc(db, 'activeList', id), payload);
+          // עדכון תדירות שימוש במאגר ברקע ללא עיכוב הממשק
+          persistCatalog().catch(() => {});
         } else {
           state.activeList.push(payload);
           saveDemoState();
@@ -1481,6 +1675,8 @@
 
     function renderBuildTab() {
       const container = document.getElementById('build-categories-container');
+      const quickBox = document.getElementById('build-quick-add-box');
+      const quickChips = document.getElementById('build-quick-add-chips');
       const q = (document.getElementById('build-search').value || '').trim().toLowerCase();
       document.getElementById('build-search-clear').classList.toggle('hidden', !q);
 
@@ -1490,6 +1686,37 @@
       const activeMap = new Map();
       state.activeList.forEach(a => { if (a.masterItemId) activeMap.set(a.masterItemId, a); });
 
+      // חישוב ציוני תדירות שימוש פעם אחת לכל המוצרים
+      const freqMap = new Map();
+      state.masterItems.forEach(m => freqMap.set(m.id, getItemFrequencyScore(m)));
+
+      // אזור הוספה מהירה (מוצרים נפוצים בלחיצה אחת, מוצג כשאין חיפוש פעיל)
+      if (!q && quickBox && quickChips) {
+        const frequentItems = state.masterItems
+          .filter(m => (freqMap.get(m.id) || 0) > 0)
+          .sort((a, b) => (freqMap.get(b.id) - freqMap.get(a.id)) || ((b.lastUsedAt || 0) - (a.lastUsedAt || 0)))
+          .slice(0, 10);
+
+        if (frequentItems.length) {
+          quickBox.classList.remove('hidden');
+          quickChips.innerHTML = frequentItems.map(item => {
+            const inList = activeMap.has(item.id);
+            const cls = inList
+              ? 'bg-emerald-600 text-white border-emerald-600'
+              : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-200';
+            return `
+              <button type="button" onclick="toggleMasterItem('${item.id}', ${!inList})" class="px-2.5 py-1.5 rounded-xl border text-xs font-bold transition active:scale-95 flex items-center gap-1 ${cls}">
+                <span>${inList ? '✓' : '+'}</span>
+                <span>${esc(item.name)}</span>
+              </button>`;
+          }).join('');
+        } else {
+          quickBox.classList.add('hidden');
+        }
+      } else if (quickBox) {
+        quickBox.classList.add('hidden');
+      }
+
       let html = '';
       state.categories.forEach(cat => {
         let items = state.masterItems.filter(m => m.categoryId === cat.id);
@@ -1497,6 +1724,15 @@
           items = items.filter(m => m.name.toLowerCase().includes(q));
           if (!items.length) return;
         }
+
+        // מיון פנימי לפי תדירות שימוש בפועל (מוצרים חדשים/ללא היסטוריה נשארים בסדר המקורי אחריהם)
+        items = [...items].sort((a, b) => {
+          const fa = freqMap.get(a.id) || 0;
+          const fb = freqMap.get(b.id) || 0;
+          if (fb !== fa) return fb - fa;
+          if (fa > 0) return (b.lastUsedAt || 0) - (a.lastUsedAt || 0);
+          return 0;
+        });
 
         const selCount = items.filter(m => activeMap.has(m.id)).length;
         const isOpen = q ? true : !!state.openCats[cat.id];
@@ -2684,6 +2920,50 @@
       }
     };
 
+    window.saveReceiptDraftToStorage = () => {
+      try {
+        if (!state.draftRows.length && !state.skippedUnchangedRows.length) {
+          localStorage.removeItem(RECEIPT_DRAFT_STORAGE);
+          return;
+        }
+        const storeId = document.getElementById('scan-store-select')?.value || state.draftSavedStoreId || '';
+        const date = document.getElementById('scan-date-input')?.value || state.draftSavedDate || '';
+        localStorage.setItem(RECEIPT_DRAFT_STORAGE, JSON.stringify({
+          draftRows: state.draftRows,
+          skippedUnchangedRows: state.skippedUnchangedRows,
+          storeId,
+          date,
+          savedAt: Date.now()
+        }));
+      } catch (e) {}
+    };
+
+    function clearReceiptDraftFromStorage() {
+      state.draftSavedStoreId = '';
+      state.draftSavedDate = '';
+      try { localStorage.removeItem(RECEIPT_DRAFT_STORAGE); } catch (e) {}
+    }
+
+    function loadReceiptDraftFromStorage() {
+      try {
+        const raw = localStorage.getItem(RECEIPT_DRAFT_STORAGE);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        const ageMs = Date.now() - Number(parsed?.savedAt || 0);
+        if (ageMs > 7 * 24 * 60 * 60 * 1000) {
+          localStorage.removeItem(RECEIPT_DRAFT_STORAGE);
+          return;
+        }
+        const rows = Array.isArray(parsed.draftRows) ? parsed.draftRows : [];
+        const skipped = Array.isArray(parsed.skippedUnchangedRows) ? parsed.skippedUnchangedRows : [];
+        if (!rows.length && !skipped.length) return;
+        state.draftRows = rows;
+        state.skippedUnchangedRows = skipped;
+        state.draftSavedStoreId = String(parsed.storeId || '');
+        state.draftSavedDate = String(parsed.date || '');
+      } catch (e) {}
+    }
+
     window.handleScanStoreChanged = () => {
       const storeId = document.getElementById('scan-store-select')?.value || '';
       if (!state.draftRows.length && !state.skippedUnchangedRows.length) return;
@@ -2807,7 +3087,30 @@
       state.draftRows = [];
       state.skippedUnchangedRows = [];
       state.lastScannedReceiptUrl = null;
+      clearReceiptDraftFromStorage();
       renderDraftRows();
+    };
+
+    window.confirmClearDraftRows = () => {
+      if (!state.draftRows.length) {
+        window.clearDraftRows();
+        return showToast('הטיוטה נמחקה', 'info');
+      }
+      window.openModal('מחיקת טיוטת הקבלה', `
+        <div class="space-y-3">
+          <p class="text-sm text-slate-700">למחוק את <b>כל ${state.draftRows.length} השורות</b> בטיוטת הקבלה השמורה?</p>
+          <div class="flex gap-2">
+            <button onclick="executeClearDraftRows()" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-extrabold py-2.5 rounded-xl text-sm transition">🗑️ כן, מחק הכל</button>
+            <button onclick="closeModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-sm transition">ביטול</button>
+          </div>
+        </div>
+      `);
+    };
+
+    window.executeClearDraftRows = () => {
+      window.clearDraftRows();
+      window.closeModal();
+      showToast('כל הטיוטה נמחקה', 'info');
     };
 
     function renderDraftRows() {
@@ -2816,6 +3119,7 @@
       const skippedBar = document.getElementById('draft-skipped-bar');
       const skippedText = document.getElementById('draft-skipped-text');
       const peekBtn = document.getElementById('btn-peek-receipt');
+      const savedBadge = document.getElementById('draft-saved-badge');
       const helpText = document.getElementById('draft-help-text');
       const actionsRow = document.getElementById('draft-actions-row');
 
@@ -2824,9 +3128,14 @@
 
       if (!state.draftRows.length && !state.skippedUnchangedRows.length) {
         card.classList.add('hidden');
+        if (savedBadge) savedBadge.classList.add('hidden');
+        clearReceiptDraftFromStorage();
         return;
       }
+
       card.classList.remove('hidden');
+      if (savedBadge) savedBadge.classList.remove('hidden');
+      window.saveReceiptDraftToStorage();
 
       if (state.skippedUnchangedRows.length > 0) {
         const storeId = document.getElementById('scan-store-select')?.value || '';
@@ -2841,7 +3150,7 @@
         helpText.classList.add('hidden');
         box.innerHTML = `<div class="text-xs text-center text-slate-500 py-2">אין שינויי מחיר חדשים לשמירה מקבלה זו.</div>`;
         actionsRow.innerHTML = `
-          <button onclick="clearDraftRows()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-2.5 rounded-xl transition">סגור</button>
+          <button onclick="confirmClearDraftRows()" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold py-2.5 rounded-xl transition">🗑️ מחק הכל</button>
         `;
         return;
       }
@@ -2851,8 +3160,8 @@
         <button onclick="saveVerifiedReceiptPrices()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold py-3 rounded-xl shadow-md transition">
           💾 שמור מחירים
         </button>
-        <button onclick="clearDraftRows()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold px-4 py-3 rounded-xl transition">
-          בטל
+        <button onclick="confirmClearDraftRows()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold px-3.5 py-3 rounded-xl transition shrink-0">
+          🗑️ מחק הכל
         </button>
       `;
 
@@ -2956,6 +3265,7 @@
       state.draftRows = [];
       state.skippedUnchangedRows = [];
       state.lastScannedReceiptUrl = null;
+      clearReceiptDraftFromStorage();
       renderDraftRows();
       window.renderPriceHistory();
       showToast(`נשמרו ${valid.length} מחירים ל"${storeName}" והכינויים נלמדו!`);
@@ -3050,14 +3360,23 @@
 
     function renderScanStoreOptions() {
       const sel = document.getElementById('scan-store-select');
-      const prev = sel.value;
+      const prev = sel.value || state.draftSavedStoreId;
       sel.innerHTML = state.stores.map(s => `<option value="${s.id}" ${s.id === prev ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
+      if (state.draftSavedStoreId && state.stores.some(s => s.id === state.draftSavedStoreId)) {
+        sel.value = state.draftSavedStoreId;
+        state.draftSavedStoreId = '';
+      }
     }
 
     function renderScanTab() {
       renderScanStoreOptions();
       const dt = document.getElementById('scan-date-input');
-      if (!dt.value) dt.value = new Date().toISOString().split('T')[0];
+      if (state.draftSavedDate) {
+        dt.value = state.draftSavedDate;
+        state.draftSavedDate = '';
+      } else if (!dt.value) {
+        dt.value = new Date().toISOString().split('T')[0];
+      }
       renderDraftRows();
       window.renderPriceHistory();
     }
@@ -3215,14 +3534,31 @@
         endedByEmail: state.user?.email || '',
         endedAt: Date.now()
       };
+      const backupCheckout = state.activeList.length ? {
+        items: state.activeList.map(item => ({
+          id: item.id,
+          masterItemId: item.masterItemId || null,
+          customName: item.customName || '',
+          name: item.name || item.customName || '',
+          categoryId: item.categoryId || 'one_time',
+          quantity: item.quantity || 1,
+          note: item.note || '',
+          isOneTime: Boolean(item.isOneTime)
+        })),
+        checkedOutAt: Date.now(),
+        by: state.nickname
+      } : null;
+
       if (state.mode === 'firebase') {
         const batch = writeBatch(db);
         state.activeList.forEach(i => batch.delete(doc(db, 'activeList', i.id)));
         batch.set(doc(db, 'meta', 'session'), closedSession);
+        if (backupCheckout) batch.set(doc(db, 'meta', 'lastCheckout'), backupCheckout);
         await batch.commit();
       } else {
         state.activeList = [];
         state.session = closedSession;
+        if (backupCheckout) state.lastCheckout = backupCheckout;
         saveDemoState();
         renderCurrentTab();
       }
@@ -3289,13 +3625,21 @@
       } else if (state.activeTab === 'settings') renderSettingsTab();
     }
 
-    document.getElementById('build-search').addEventListener('input', () => renderBuildTab());
+    const debouncedRenderBuild = debounce(() => renderBuildTab(), 200);
+    document.getElementById('build-search').addEventListener('input', (e) => {
+      document.getElementById('build-search-clear').classList.toggle('hidden', !(e.target.value || '').trim());
+      debouncedRenderBuild();
+    });
     document.getElementById('build-search-clear').addEventListener('click', () => {
       document.getElementById('build-search').value = '';
       renderBuildTab();
     });
 
-    // הצגת מספר גרסה מיד בטעינה
+    const debouncedRenderPriceHistory = debounce(() => window.renderPriceHistory(), 200);
+    document.getElementById('price-history-filter')?.addEventListener('input', () => debouncedRenderPriceHistory());
+
+    // טעינת טיוטת קבלה שמורה (אם קיימת) והצגת מספר גרסה מיד בטעינה
+    loadReceiptDraftFromStorage();
     const verEl = document.getElementById('app-version-label');
     if (verEl) verEl.textContent = `גרסה ${APP_VERSION}`;
   </script>
