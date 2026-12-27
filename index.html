@@ -526,13 +526,13 @@
       doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const APP_VERSION = 'v1.1';
-    const PRIMARY_GEMINI_MODEL = 'gemini-3.8-flash';
-    const FALLBACK_GEMINI_MODELS = ['gemini-3.5-flash', 'gemini-flash-latest'];
-    const OCR_FIRST_BYTE_TIMEOUT_MS = 35000;  // אם אין שום תגובה ראשונית תוך 35 שנ' -> מעבר לגיבוי
+    const APP_VERSION = 'v1.2';
+    const PRIMARY_GEMINI_MODEL = 'gemini-3.5-flash';
+    const FALLBACK_GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest'];
+    const OCR_FIRST_BYTE_TIMEOUT_MS = 20000;  // אם אין שום תגובה ראשונית תוך 20 שנ' -> מעבר מהיר לגיבוי
     const OCR_CHUNK_IDLE_TIMEOUT_MS = 25000;  // אם הזרם נתקע באמצע ל-25 שנ' -> ניתוק ומעבר לגיבוי
     const OCR_MAX_TOTAL_TIMEOUT_MS = 120000;  // תקרה כוללת (2 דקות) לקבלות ענקיות
-    const modelThinkingModeCache = new Map(); // 'budget' | 'level' | 'none'
+    const modelConfigCache = new Map();       // שומר עבור כל מודל את תצורת thinking+schema שעבדה
 
     // 1. הגדרות Firebase המדויקות של הפרויקט
     const firebaseConfig = {
@@ -1767,13 +1767,17 @@
         const img = new Image();
         img.onload = () => {
           let { width, height } = img;
-          // בקבלה ארוכה וצרה במיוחד מאפשרים גובה עד 2200px כדי שהספרות יישארו חדות
           const aspect = height / Math.max(1, width);
-          const effectiveMaxDim = aspect > 2.2 ? Math.max(maxDim, 2200) : maxDim;
-          if (width <= effectiveMaxDim && height <= effectiveMaxDim) return resolve(dataUrl);
-          const ratio = Math.min(effectiveMaxDim / width, effectiveMaxDim / height);
-          width = Math.round(width * ratio);
-          height = Math.round(height * ratio);
+          let ratio = 1;
+          if (aspect > 2.2) {
+            // קבלה ארוכה וצרה: שומרים רוחב קריא עד 1200px וגובה עד 4096px כדי שהטקסט לא יימרח
+            ratio = Math.min(1, 1200 / width, 4096 / height);
+          } else {
+            ratio = Math.min(1, maxDim / width, maxDim / height);
+          }
+          if (ratio >= 0.999) return resolve(dataUrl);
+          width = Math.max(1, Math.round(width * ratio));
+          height = Math.max(1, Math.round(height * ratio));
           const canvas = document.createElement('canvas');
           canvas.width = width;
           canvas.height = height;
@@ -1965,41 +1969,144 @@
       return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
     }
 
+    const RECEIPT_RESPONSE_SCHEMA = {
+      type: 'OBJECT',
+      properties: {
+        s: { type: 'STRING', nullable: true },
+        d: { type: 'STRING', nullable: true },
+        i: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              n: { type: 'STRING' },
+              p: { type: 'NUMBER' },
+              k: { type: 'INTEGER' },
+              c: { type: 'INTEGER' }
+            },
+            required: ['n', 'p', 'k', 'c']
+          }
+        }
+      },
+      required: ['i']
+    };
+
+    // פענוח JSON עמיד לשגיאות גרשיים בעברית (כמו ק"ג / ל" / יח") או חיתוך באמצע קבלה ארוכה
+    function parseReceiptJsonSafely(rawText) {
+      const cleaned = String(rawText || '')
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/```\s*$/i, '')
+        .trim();
+
+      // שלב 1: פענוח רגיל
+      try {
+        return { parsed: JSON.parse(cleaned), recovered: false };
+      } catch (e) {}
+
+      // שלב 2: חיתוך גבולות אובייקט וניקוי פסיקים עודפים
+      const firstBrace = cleaned.indexOf('{');
+      const lastBrace = cleaned.lastIndexOf('}');
+      if (firstBrace !== -1 && lastBrace > firstBrace) {
+        const sliced = cleaned.slice(firstBrace, lastBrace + 1).replace(/,\s*([}\]])/g, '$1');
+        try {
+          return { parsed: JSON.parse(sliced), recovered: true };
+        } catch (e) {}
+      }
+
+      // שלב 3: חילוץ חכם של חנות, תאריך וכל פריט תקין (עמיד לגרשיים לא-מוברחים בתוך שמות בעברית)
+      const sMatch = cleaned.match(/"(?:s|storeName)"\s*:\s*(null|"([^"\\]*(?:\\.[^"\\]*)*)")/);
+      const dMatch = cleaned.match(/"(?:d|receiptDate)"\s*:\s*(null|"([^"\\]*(?:\\.[^"\\]*)*)")/);
+      const storeName = sMatch && sMatch[1] !== 'null' ? sMatch[2] : null;
+      const receiptDate = dMatch && dMatch[1] !== 'null' ? dMatch[2] : null;
+
+      const items = [];
+      const itemRegex = /\{\s*"(?:n|rawName)"\s*:\s*"([\s\S]*?)"\s*,\s*"(?:p|price)"\s*:\s*(-?\d+(?:\.\d+)?)(?:\s*,\s*"(?:k|perKg)"\s*:\s*(\d+|true|false))?(?:\s*,\s*"(?:c|categoryHint)"\s*:\s*(\d+|"[^"]*"|null))?\s*\}/g;
+      let m;
+      while ((m = itemRegex.exec(cleaned)) !== null) {
+        const name = m[1].replace(/\\"/g, '"').replace(/\\n/g, ' ').trim();
+        const price = Number(m[2]);
+        const perKg = m[3] === '1' || m[3] === 'true';
+        let cat = 0;
+        if (m[4] && m[4] !== 'null') {
+          cat = m[4].startsWith('"') ? m[4].slice(1, -1) : Number(m[4]);
+        }
+        if (name && price > 0) {
+          items.push({ n: name, p: price, k: perKg ? 1 : 0, c: cat });
+        }
+      }
+
+      // גיבוי נוסף אם סדר השדות בתוך האובייקט היה שונה
+      if (!items.length) {
+        const objMatches = cleaned.match(/\{[^{}]*"(?:p|price)"\s*:\s*\d+(?:\.\d+)?[^{}]*\}/g) || [];
+        for (const chunk of objMatches) {
+          const pM = chunk.match(/"(?:p|price)"\s*:\s*(\d+(?:\.\d+)?)/);
+          const nM = chunk.match(/"(?:n|rawName)"\s*:\s*"([\s\S]*?)"\s*(?:,|})/);
+          const kM = chunk.match(/"(?:k|perKg)"\s*:\s*(\d+|true|false)/);
+          const cM = chunk.match(/"(?:c|categoryHint)"\s*:\s*(\d+|"[^"]*")/);
+          const name = nM ? nM[1].replace(/\\"/g, '"').trim() : '';
+          const price = pM ? Number(pM[1]) : 0;
+          if (name && price > 0) {
+            items.push({
+              n: name,
+              p: price,
+              k: (kM && (kM[1] === '1' || kM[1] === 'true')) ? 1 : 0,
+              c: cM ? (cM[1].startsWith('"') ? cM[1].slice(1, -1) : Number(cM[1])) : 0
+            });
+          }
+        }
+      }
+
+      if (items.length > 0) {
+        return { parsed: { s: storeName, d: receiptDate, i: items }, recovered: true };
+      }
+
+      throw new Error('התשובה מהמודל הייתה קטועה או פגומה');
+    }
+
     async function callGeminiReceiptApi(apiKey, mimeType, data, modelName, signal, onProgress = null) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
       const knownStoresList = state.stores.map(s => s.name).join(', ');
       const indexedCatsList = state.categories.map((c, idx) => `${idx + 1}=${c.name}`).join(', ');
 
-      // פורמט JSON קומפקטי (מקצר את זמן הפענוח בכ-50% בקבלות ארוכות)
+      // פורמט JSON קומפקטי + איסור גרשיים כפולים בתוך שמות מוצרים
       const promptText = `פענח את הקבלה הישראלית שבתמונה והחזר JSON תקני וקומפקטי בלבד במבנה:
 {"s":"שם סופר או null","d":"YYYY-MM-DD או null","i":[{"n":"שם מוצר","p":12.9,"k":0,"c":1}]}
 
 כללים:
 - s: בחר מתוך [${knownStoresList}] אם תואם לכותרת ("קי טי יבוא ושיווק"/"קיטי מרקט"->"KT", "מרב מזון"->"אושר עד"), אחרת שם העסק הראשי.
 - d: תאריך הקנייה בפורמט YYYY-MM-DD (בישראל יום/חודש/שנה, למשל 26/12/2026 -> 2026-12-26).
-- i: מוצרים שנקנו בלבד. n=שם המוצר בקבלה, p=מחיר מעוגל ל-2 ספרות, k=1 אם המחיר לק"ג אחרת 0, c=מספר קטגוריה מתוך [${indexedCatsList}] (או 0).
+- i: מוצרים שנקנו בלבד. n=שם המוצר בקבלה (אל תשתמש בתו גרשיים כפולים " בתוך שם המוצר, השתמש בגרש בודד או השמט), p=מחיר מעוגל ל-2 ספרות, k=1 אם המחיר לק"ג אחרת 0, c=מספר קטגוריה מתוך [${indexedCatsList}] (או 0).
 1. כמות מרובה ("3 יח' × 5.90", "6 × 12.70", "2 ב-15"): החזר ב-p מחיר ליחידה/מארז אחד בלבד. אחד שורות כפולות זהות לפריט אחד.
 2. מוצרים לפי משקל (פירות, ירקות, בשר, דגים, גבינות): החזר ב-p מחיר לק"ג אחד (או חשב סכום/משקל בק"ג) וסמן k:1.
 3. פיקדון בקבוקים: אל תחזיר שורת פיקדון נפרדת! חלק את סכום שורת הפיקדון במספר היחידות/מארזים של המשקה שמעליה והוסף ל-p של המשקה (למשל 6 מארזים × 12.70 + פיקדון 10.80 -> 14.50). התעלם מזיכוי החזרת בקבוקים.
 4. התעלם מסיכום, לתשלום, מע"מ, עודף, שקיות/שקית קופה, תשלום והנחות כלליות.`;
 
-      const cachedMode = modelThinkingModeCache.get(modelName);
-      const thinkingModesToTry = cachedMode ? [cachedMode] : ['budget', 'level', 'none'];
+      const cachedCfg = modelConfigCache.get(modelName);
+      const configsToTry = cachedCfg ? [cachedCfg] : [
+        { thinking: 'budget', schema: true },
+        { thinking: 'level', schema: true },
+        { thinking: 'none', schema: true },
+        { thinking: 'none', schema: false }
+      ];
 
       let res = null;
       let errJson = {};
       let accumulatedText = '';
 
-      for (let tIdx = 0; tIdx < thinkingModesToTry.length; tIdx++) {
-        const mode = thinkingModesToTry[tIdx];
+      for (let cIdx = 0; cIdx < configsToTry.length; cIdx++) {
+        const cfg = configsToTry[cIdx];
         const generationConfig = {
           responseMimeType: 'application/json',
           temperature: 0.1,
           maxOutputTokens: 8192
         };
-        if (mode === 'budget') {
+        if (cfg.schema) {
+          generationConfig.responseSchema = RECEIPT_RESPONSE_SCHEMA;
+        }
+        if (cfg.thinking === 'budget') {
           generationConfig.thinkingConfig = { thinkingBudget: 256 };
-        } else if (mode === 'level') {
+        } else if (cfg.thinking === 'level') {
           generationConfig.thinkingConfig = { thinkingLevel: 'LOW' };
         }
 
@@ -2053,7 +2160,7 @@
           if (!res.ok) {
             errJson = await res.json().catch(() => ({}));
           } else {
-            modelThinkingModeCache.set(modelName, mode);
+            modelConfigCache.set(modelName, cfg);
             const processSseLine = (rawLine) => {
               const line = rawLine.trim();
               if (!line.startsWith('data:')) return;
@@ -2141,8 +2248,8 @@
         if (res.ok) break;
 
         const errMsg = errJson?.error?.message || '';
-        const isThinkingParamReject = res.status === 400 && /thinking|budget|level|unknown name/i.test(errMsg);
-        if (isThinkingParamReject && tIdx < thinkingModesToTry.length - 1) {
+        const isConfigParamReject = res.status === 400 && /thinking|budget|level|schema|nullable|unknown name|invalid json payload/i.test(errMsg);
+        if (isConfigParamReject && cIdx < configsToTry.length - 1) {
           continue;
         }
         break;
@@ -2167,8 +2274,7 @@
         throw err;
       }
 
-      const cleaned = accumulatedText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-      const parsed = JSON.parse(cleaned);
+      const { parsed } = parseReceiptJsonSafely(accumulatedText);
 
       const normalizeItem = (item) => {
         const rawCat = item?.c ?? item?.categoryHint ?? null;
