@@ -77,12 +77,17 @@
         <div class="scan-laser absolute top-2 left-1 right-1 h-1 rounded-full bg-emerald-500 shadow-[0_0_12px_3px_rgba(16,185,129,0.75)]"></div>
       </div>
 
-      <div class="space-y-1">
+      <div class="space-y-1.5">
         <h3 id="ocr-overlay-title" class="text-base font-black text-slate-900">מפענח את הקבלה...</h3>
         <p id="ocr-overlay-status" class="text-xs font-semibold text-emerald-700 leading-relaxed min-h-[2.2rem]">
           מזהה חנות, תאריך ומחירים ליחידה ולק"ג
         </p>
+        <div id="ocr-overlay-timer" class="inline-flex items-center gap-1 bg-slate-100 text-slate-600 text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+          ⏱️ 0 שנ'
+        </div>
       </div>
+
+      <div id="ocr-overlay-log" class="hidden bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 text-right text-[11px] text-slate-600 space-y-1 max-h-28 overflow-y-auto leading-snug"></div>
 
       <button type="button" onclick="cancelGeminiOCR()" class="w-full bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-700 font-bold text-xs py-2.5 px-4 rounded-xl transition">
         ביטול
@@ -536,9 +541,10 @@
       doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const APP_VERSION = 'v1.5';
+    const APP_VERSION = 'v1.6';
     const PRIMARY_GEMINI_MODEL = 'gemini-3.8-flash';
     const FALLBACK_GEMINI_MODELS = ['gemini-3.8-flash-lite', 'gemini-3.5-flash', 'gemini-flash-latest'];
+    const OCR_REQUEST_TIMEOUT_MS = 20000;
 
     // 1. הגדרות Firebase המדויקות של הפרויקט
     const firebaseConfig = {
@@ -1791,12 +1797,75 @@
       });
     }
 
+    let ocrTimerInterval = null;
+    let ocrAttemptStartedAt = 0;
+    let ocrAttemptTimeoutSec = 0;
+    let ocrLogEntries = [];
+
+    function renderOcrLog() {
+      const box = document.getElementById('ocr-overlay-log');
+      if (!box) return;
+      if (!ocrLogEntries.length) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      box.classList.remove('hidden');
+      box.innerHTML = ocrLogEntries.slice(-5).map(line =>
+        `<div class="truncate">• ${esc(line)}</div>`
+      ).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function appendOcrLog(msg) {
+      if (!msg) return;
+      ocrLogEntries.push(msg);
+      renderOcrLog();
+    }
+
+    function resetOcrAttemptTimer(timeoutMs = OCR_REQUEST_TIMEOUT_MS) {
+      ocrAttemptStartedAt = Date.now();
+      ocrAttemptTimeoutSec = Math.round(timeoutMs / 1000);
+      const tEl = document.getElementById('ocr-overlay-timer');
+      if (tEl) {
+        tEl.textContent = ocrAttemptTimeoutSec > 0
+          ? `⏱️ 0 שנ' (מגבלה: ${ocrAttemptTimeoutSec} שנ')`
+          : `⏱️ 0 שנ'`;
+      }
+    }
+
+    function stopOcrTimer() {
+      if (ocrTimerInterval) {
+        clearInterval(ocrTimerInterval);
+        ocrTimerInterval = null;
+      }
+    }
+
+    function startOcrTimer() {
+      stopOcrTimer();
+      ocrTimerInterval = setInterval(() => {
+        const tEl = document.getElementById('ocr-overlay-timer');
+        if (!tEl || !ocrAttemptStartedAt) return;
+        const sec = Math.max(0, Math.floor((Date.now() - ocrAttemptStartedAt) / 1000));
+        tEl.textContent = ocrAttemptTimeoutSec > 0
+          ? `⏱️ ${sec} שנ' (מגבלה: ${ocrAttemptTimeoutSec} שנ')`
+          : `⏱️ ${sec} שנ'`;
+      }, 500);
+    }
+
     function setOcrOverlay(visible, title = 'מפענח את הקבלה...', status = 'מזהה חנות, תאריך ומחירים ליחידה ולק"ג') {
       const el = document.getElementById('ocr-overlay');
       if (!el) return;
       document.getElementById('ocr-overlay-title').textContent = title;
       document.getElementById('ocr-overlay-status').textContent = status;
       el.classList.toggle('hidden', !visible);
+      if (visible) {
+        if (!ocrTimerInterval) startOcrTimer();
+      } else {
+        stopOcrTimer();
+        ocrLogEntries = [];
+        renderOcrLog();
+      }
     }
 
     window.cancelGeminiOCR = () => {
@@ -1836,14 +1905,33 @@
       return valid;
     }
 
+    function isQuotaGeminiError(status, message) {
+      if (Number(status) === 429) return true;
+      return /quota|rate limit|resource exhausted|too many requests/i.test(String(message || ''));
+    }
+
+    function isOverloadGeminiError(status, message) {
+      if ([500, 502, 503, 504].includes(Number(status))) return true;
+      return /high demand|overloaded|temporar|unavailable|try again|deadline/i.test(String(message || ''));
+    }
+
     function isRetryableGeminiError(status, message) {
-      if ([429, 500, 502, 503, 504].includes(Number(status))) return true;
-      return /high demand|overloaded|temporar|unavailable|quota|rate limit|resource exhausted|try again|failed to fetch|network/i.test(String(message || ''));
+      return isQuotaGeminiError(status, message) || isOverloadGeminiError(status, message) || /failed to fetch|network/i.test(String(message || ''));
     }
 
     function isAuthKeyError(status, message) {
       if ([400, 401, 403].includes(Number(status)) && /api key|permission|unauthenticated|forbidden|invalid/i.test(String(message || ''))) return true;
       return /api key not valid|invalid api key|api_key_invalid/i.test(String(message || ''));
+    }
+
+    function describeGeminiErrorHe(err) {
+      if (err?.timedOut) return `לא הגיב תוך ${Math.round(OCR_REQUEST_TIMEOUT_MS / 1000)} שנ' (Timeout)`;
+      if (err?.networkError) return 'תקלת תקשורת / אין קליטה';
+      if (err?.authError) return 'מפתח לא תקין או חסום';
+      if (err?.quotaError) return 'חריגת מכסה במפתח (429)';
+      if (err?.modelNotFound) return 'מודל לא זמין (404)';
+      if (err?.overloadError) return `עומס בשרתים (${err.status || 503})`;
+      return String(err?.message || 'שגיאה לא ידועה').slice(0, 65);
     }
 
     function matchDetectedStore(detectedName) {
@@ -1917,11 +2005,25 @@
 4. התעלם משורות סיכום, סה"כ לתשלום, מע"מ, עודף, שקיות/שקית קופה, אמצעי תשלום או הנחות כלליות על הסל.
 5. עגל כל מחיר ל-2 ספרות אחרי הנקודה. החזר JSON תקני בלבד.`;
 
+      // Timeout קשיח לכל בקשה בודדת (מונע היתקעות של דקות בשרת עמוס)
+      const reqController = new AbortController();
+      let timedOut = false;
+      const onParentAbort = () => reqController.abort();
+      if (signal) {
+        if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+        signal.addEventListener('abort', onParentAbort, { once: true });
+      }
+      const timeoutId = setTimeout(() => {
+        timedOut = true;
+        reqController.abort();
+      }, OCR_REQUEST_TIMEOUT_MS);
+
       let res;
+      let json = {};
       try {
         res = await fetch(url, {
           method: 'POST',
-          signal,
+          signal: reqController.signal,
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             contents: [{
@@ -1931,25 +2033,41 @@
                 { inlineData: { mimeType, data } }
               ]
             }],
-            generationConfig: { responseMimeType: 'application/json' }
+            generationConfig: {
+              responseMimeType: 'application/json',
+              temperature: 0.1
+            }
           })
         });
+        json = await res.json().catch(() => ({}));
       } catch (netErr) {
-        if (netErr?.name === 'AbortError') throw netErr;
+        if (timedOut) {
+          const err = new Error(`תם הזמן להמתנה (${Math.round(OCR_REQUEST_TIMEOUT_MS / 1000)} שנ')`);
+          err.status = 408;
+          err.timedOut = true;
+          err.overloadError = true;
+          err.retryable = true;
+          throw err;
+        }
+        if (netErr?.name === 'AbortError' || signal?.aborted) throw netErr;
         const err = new Error(netErr?.message || 'שגיאת רשת');
         err.status = 0;
         err.networkError = true;
         err.retryable = true;
         throw err;
+      } finally {
+        clearTimeout(timeoutId);
+        if (signal) signal.removeEventListener('abort', onParentAbort);
       }
 
-      const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         const msg = json?.error?.message || `HTTP ${res.status}`;
         const err = new Error(msg);
         err.status = res.status;
         err.modelNotFound = res.status === 404;
         err.authError = isAuthKeyError(res.status, msg);
+        err.quotaError = isQuotaGeminiError(res.status, msg);
+        err.overloadError = isOverloadGeminiError(res.status, msg);
         err.retryable = isRetryableGeminiError(res.status, msg);
         throw err;
       }
@@ -2164,7 +2282,9 @@
       const { signal } = abortController;
 
       document.getElementById('ocr-retry-wrap').classList.add('hidden');
-      setOcrOverlay(true, 'מפענח את הקבלה...', 'מזהה חנות, תאריך ומחירים ליחידה ולק"ג');
+      ocrLogEntries = [];
+      resetOcrAttemptTimer(OCR_REQUEST_TIMEOUT_MS);
+      setOcrOverlay(true, 'מפענח את הקבלה...', `שולח ל-${PRIMARY_GEMINI_MODEL} (מפתח ${keys[0].label})...`);
 
       try {
         const m = state.receiptDataUrl.match(/^data:(.*?);base64,(.*)$/);
@@ -2176,71 +2296,95 @@
         let usedBackupKey = false;
         let usedFallbackModel = '';
 
-        // 1) ניסיונות עם המודל הראשי + השהיה מדורגת + מעבר למפתח גיבוי
-        const retryDelaysMs = [0, 3000, 6000];
-        let activeKeys = [...keys];
+        const modelsToTry = [PRIMARY_GEMINI_MODEL, ...FALLBACK_GEMINI_MODELS];
+        const disabledKeys = new Set();
 
-        for (let round = 0; round < retryDelaysMs.length && !result && activeKeys.length; round++) {
-          if (retryDelaysMs[round] > 0) {
-            const totalSec = Math.ceil(retryDelaysMs[round] / 1000);
-            for (let sec = totalSec; sec > 0; sec--) {
-              setOcrOverlay(true, 'עומס זמני בשרת...', `מנסה שוב אוטומטית בעוד ${sec} שנ' (ניסיון ${round + 1}/${retryDelaysMs.length})`);
-              await abortableSleep(1000, signal);
-            }
-          }
+        for (let mIdx = 0; mIdx < modelsToTry.length && !result; mIdx++) {
+          const modelName = modelsToTry[mIdx];
+          const isPrimaryModel = mIdx === 0;
+          const usableKeys = keys.filter(k => !disabledKeys.has(k.key));
+          if (!usableKeys.length) break;
 
-          const nextActiveKeys = [];
-          for (let i = 0; i < activeKeys.length; i++) {
-            const kObj = activeKeys[i];
+          // מעבר חכם: על עומס/Timeout לא מבזבזים זמן על המפתח השני באותו מודל עמוס;
+          // עוברים למפתח גיבוי רק בחריגת מכסה (429) או מפתח לא תקין.
+          let keyIdx = 0;
+          let didQuickRetryOnPrimary = false;
+
+          while (keyIdx < usableKeys.length && !result) {
+            const kObj = usableKeys[keyIdx];
+            const isBackup = kObj.key !== keys[0].key;
+            if (isBackup) usedBackupKey = true;
+
+            const title = isPrimaryModel ? 'מפענח את הקבלה...' : 'מפענח דרך מודל גיבוי...';
+            const statusText = `שולח ל-${modelName} (מפתח ${kObj.label})`;
+            resetOcrAttemptTimer(OCR_REQUEST_TIMEOUT_MS);
+            setOcrOverlay(true, title, statusText);
+
+            const reqStart = Date.now();
             try {
-              if (i > 0) {
-                setOcrOverlay(true, 'מפענח את הקבלה...', `עובר למפתח גיבוי (${kObj.label})...`);
-                usedBackupKey = true;
-              } else {
-                const sub = round === 0
-                  ? 'מזהה חנות, תאריך ומחירים ליחידה ולק"ג'
-                  : `מנסה שוב מול השרת (ניסיון ${round + 1}/${retryDelaysMs.length})...`;
-                setOcrOverlay(true, 'מפענח את הקבלה...', sub);
-              }
-              result = await callGeminiReceiptApi(kObj.key, mimeType, data, PRIMARY_GEMINI_MODEL, signal);
+              result = await callGeminiReceiptApi(kObj.key, mimeType, data, modelName, signal);
+              if (!isPrimaryModel) usedFallbackModel = modelName;
               break;
             } catch (err) {
               if (err?.name === 'AbortError') throw err;
               lastErr = err;
-              if (err.retryable) {
-                nextActiveKeys.push(kObj);
-                if (i < activeKeys.length - 1) await abortableSleep(700, signal);
+              const elapsedSec = Math.max(1, Math.round((Date.now() - reqStart) / 1000));
+              const reasonHe = describeGeminiErrorHe(err);
+              appendOcrLog(`${kObj.label} • ${modelName}: ${reasonHe} (${elapsedSec} שנ')`);
+
+              if (err.networkError) {
+                throw err;
               }
-            }
-          }
 
-          activeKeys = nextActiveKeys;
-          if (!lastErr?.retryable) break;
-        }
-
-        // 2) Fallback אוטומטי למודל משני במקרה של עומס מתמשך במודל הראשי
-        if (!result && lastErr?.retryable && !lastErr?.networkError) {
-          const validKeys = keys.filter(k => k.key);
-          for (const fallbackModel of FALLBACK_GEMINI_MODELS) {
-            if (result) break;
-            setOcrOverlay(true, 'המודל הראשי בעומס', 'עובר אוטומטית למודל גיבוי...');
-            let modelMissing = false;
-            for (const kObj of validKeys) {
-              try {
-                result = await callGeminiReceiptApi(kObj.key, mimeType, data, fallbackModel, signal);
-                usedFallbackModel = fallbackModel;
+              if (err.modelNotFound) {
+                // מודל לא קיים -> קפוץ מיד למודל הבא
                 break;
-              } catch (err) {
-                if (err?.name === 'AbortError') throw err;
-                lastErr = err;
-                if (err.modelNotFound) {
-                  modelMissing = true;
-                  break;
-                }
-                if (!err.retryable) break;
               }
+
+              if (err.authError) {
+                disabledKeys.add(kObj.key);
+                keyIdx++;
+                if (keyIdx < usableKeys.length) {
+                  appendOcrLog(`עובר למפתח גיבוי (${usableKeys[keyIdx].label}) בגלל מפתח לא תקין`);
+                }
+                continue;
+              }
+
+              if (err.quotaError) {
+                keyIdx++;
+                if (keyIdx < usableKeys.length) {
+                  appendOcrLog(`עובר למפתח גיבוי (${usableKeys[keyIdx].label}) בגלל מגבלת מכסה`);
+                  await abortableSleep(500, signal);
+                }
+                continue;
+              }
+
+              if (err.timedOut) {
+                // כבר חיכינו 20 שניות ללא תשובה -> קופצים ישר למודל הבא בלי להיתקע שוב
+                if (mIdx < modelsToTry.length - 1) {
+                  appendOcrLog(`עובר למודל גיבוי (${modelsToTry[mIdx + 1]})...`);
+                }
+                break;
+              }
+
+              if (err.overloadError) {
+                // שגיאת 503 מהירה במודל הראשי: ניסיון חוזר קצר אחד (2 שנ') ואז מודל גיבוי
+                if (isPrimaryModel && !didQuickRetryOnPrimary && elapsedSec < 8) {
+                  didQuickRetryOnPrimary = true;
+                  resetOcrAttemptTimer(0);
+                  setOcrOverlay(true, 'עומס רגעי בשרת...', `מנסה שוב את ${modelName} בעוד 2 שנ'...`);
+                  await abortableSleep(2000, signal);
+                  continue;
+                }
+                if (mIdx < modelsToTry.length - 1) {
+                  appendOcrLog(`המודל בעומס — עובר ל-${modelsToTry[mIdx + 1]}`);
+                }
+                break;
+              }
+
+              // שגיאה לא צפויה אחרת (למשל JSON פגום) -> נסה מודל גיבוי
+              break;
             }
-            if (modelMissing) continue;
           }
         }
 
@@ -2302,8 +2446,10 @@
             friendly = 'תקלת תקשורת. בדוק את החיבור לאינטרנט ונסה שוב.';
           } else if (err?.authError) {
             friendly = 'מפתח ה-Gemini API אינו תקין. בדוק אותו בלשונית ההגדרות.';
+          } else if (err?.timedOut) {
+            friendly = `השרת לא השיב בזמן (${Math.round(OCR_REQUEST_TIMEOUT_MS / 1000)} שנ' לכל ניסיון). לחץ "נסה שוב".`;
           } else if (err?.retryable) {
-            friendly = 'השרתים של Google עדיין בעומס כרגע. לחץ "נסה שוב" בעוד רגע.';
+            friendly = `השרתים של Google בעומס כרגע (${describeGeminiErrorHe(err)}). לחץ "נסה שוב" בעוד רגע.`;
           }
           showToast(`שגיאה בפענוח: ${friendly}`, 'error', 5500);
         }
