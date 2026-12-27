@@ -541,10 +541,11 @@
       doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const APP_VERSION = 'v1.6';
+    const APP_VERSION = 'v1.7';
     const PRIMARY_GEMINI_MODEL = 'gemini-3.8-flash';
-    const FALLBACK_GEMINI_MODELS = ['gemini-3.8-flash-lite', 'gemini-3.5-flash', 'gemini-flash-latest'];
-    const OCR_REQUEST_TIMEOUT_MS = 20000;
+    const FALLBACK_GEMINI_MODELS = ['gemini-3.5-flash', 'gemini-flash-latest'];
+    const OCR_REQUEST_TIMEOUT_MS = 45000;
+    const modelThinkingModeCache = new Map(); // 'budget' | 'level' | 'none'
 
     // 1. הגדרות Firebase המדויקות של הפרויקט
     const firebaseConfig = {
@@ -1812,7 +1813,7 @@
       }
       box.classList.remove('hidden');
       box.innerHTML = ocrLogEntries.slice(-5).map(line =>
-        `<div class="truncate">• ${esc(line)}</div>`
+        `<div class="break-words">• ${esc(line)}</div>`
       ).join('');
       box.scrollTop = box.scrollHeight;
     }
@@ -2005,59 +2006,86 @@
 4. התעלם משורות סיכום, סה"כ לתשלום, מע"מ, עודף, שקיות/שקית קופה, אמצעי תשלום או הנחות כלליות על הסל.
 5. עגל כל מחיר ל-2 ספרות אחרי הנקודה. החזר JSON תקני בלבד.`;
 
-      // Timeout קשיח לכל בקשה בודדת (מונע היתקעות של דקות בשרת עמוס)
-      const reqController = new AbortController();
-      let timedOut = false;
-      const onParentAbort = () => reqController.abort();
-      if (signal) {
-        if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
-        signal.addEventListener('abort', onParentAbort, { once: true });
-      }
-      const timeoutId = setTimeout(() => {
-        timedOut = true;
-        reqController.abort();
-      }, OCR_REQUEST_TIMEOUT_MS);
+      // הגבלת שלב החשיבה (Thinking) להאצת התגובה עם נפילה רכה אם המודל דורש פרמטר אחר
+      const cachedMode = modelThinkingModeCache.get(modelName);
+      const thinkingModesToTry = cachedMode ? [cachedMode] : ['budget', 'level', 'none'];
 
-      let res;
+      let res = null;
       let json = {};
-      try {
-        res = await fetch(url, {
-          method: 'POST',
-          signal: reqController.signal,
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{
-              role: 'user',
-              parts: [
-                { text: promptText },
-                { inlineData: { mimeType, data } }
-              ]
-            }],
-            generationConfig: {
-              responseMimeType: 'application/json',
-              temperature: 0.1
-            }
-          })
-        });
-        json = await res.json().catch(() => ({}));
-      } catch (netErr) {
-        if (timedOut) {
-          const err = new Error(`תם הזמן להמתנה (${Math.round(OCR_REQUEST_TIMEOUT_MS / 1000)} שנ')`);
-          err.status = 408;
-          err.timedOut = true;
-          err.overloadError = true;
+
+      for (let tIdx = 0; tIdx < thinkingModesToTry.length; tIdx++) {
+        const mode = thinkingModesToTry[tIdx];
+        const generationConfig = {
+          responseMimeType: 'application/json',
+          temperature: 0.1
+        };
+        if (mode === 'budget') {
+          generationConfig.thinkingConfig = { thinkingBudget: 512 };
+        } else if (mode === 'level') {
+          generationConfig.thinkingConfig = { thinkingLevel: 'LOW' };
+        }
+
+        // Timeout קשיח לכל בקשה בודדת (מונע היתקעות של דקות בשרת עמוס)
+        const reqController = new AbortController();
+        let timedOut = false;
+        const onParentAbort = () => reqController.abort();
+        if (signal) {
+          if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+          signal.addEventListener('abort', onParentAbort, { once: true });
+        }
+        const timeoutId = setTimeout(() => {
+          timedOut = true;
+          reqController.abort();
+        }, OCR_REQUEST_TIMEOUT_MS);
+
+        try {
+          res = await fetch(url, {
+            method: 'POST',
+            signal: reqController.signal,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                role: 'user',
+                parts: [
+                  { text: promptText },
+                  { inlineData: { mimeType, data } }
+                ]
+              }],
+              generationConfig
+            })
+          });
+          json = await res.json().catch(() => ({}));
+        } catch (netErr) {
+          if (timedOut) {
+            const err = new Error(`תם הזמן להמתנה (${Math.round(OCR_REQUEST_TIMEOUT_MS / 1000)} שנ')`);
+            err.status = 408;
+            err.timedOut = true;
+            err.overloadError = true;
+            err.retryable = true;
+            throw err;
+          }
+          if (netErr?.name === 'AbortError' || signal?.aborted) throw netErr;
+          const err = new Error(netErr?.message || 'שגיאת רשת');
+          err.status = 0;
+          err.networkError = true;
           err.retryable = true;
           throw err;
+        } finally {
+          clearTimeout(timeoutId);
+          if (signal) signal.removeEventListener('abort', onParentAbort);
         }
-        if (netErr?.name === 'AbortError' || signal?.aborted) throw netErr;
-        const err = new Error(netErr?.message || 'שגיאת רשת');
-        err.status = 0;
-        err.networkError = true;
-        err.retryable = true;
-        throw err;
-      } finally {
-        clearTimeout(timeoutId);
-        if (signal) signal.removeEventListener('abort', onParentAbort);
+
+        if (res.ok) {
+          modelThinkingModeCache.set(modelName, mode);
+          break;
+        }
+
+        const errMsg = json?.error?.message || '';
+        const isThinkingParamReject = res.status === 400 && /thinking|budget|level|unknown name/i.test(errMsg);
+        if (isThinkingParamReject && tIdx < thinkingModesToTry.length - 1) {
+          continue;
+        }
+        break;
       }
 
       if (!res.ok) {
