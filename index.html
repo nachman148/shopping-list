@@ -126,11 +126,7 @@
           התנתק והחלף חשבון Google
         </button>
 
-        <div class="pt-2 border-t border-slate-100">
-          <button onclick="enterLocalDemoMode()" class="w-full text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 font-bold text-xs py-2.5 px-3 rounded-xl transition">
-            כניסה במצב תצוגה מקומית (בדיקה)
-          </button>
-        </div>
+
       </div>
 
       <p class="text-[11px] text-slate-400">הגישה לנתוני הענן מאובטחת למיילים המורשים בלבד.</p>
@@ -154,11 +150,7 @@
           </div>
         </div>
 
-        <!-- החלפת כינוי מהירה -->
-        <button onclick="cycleNickname()" title="לחץ להחלפת כינוי" class="shrink-0 bg-slate-100 hover:bg-slate-200 active:scale-95 transition border border-slate-200 rounded-xl px-2.5 py-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-700">
-          <span id="header-avatar">👨🏻</span>
-          <span id="header-nickname">נחמן</span>
-        </button>
+
       </div>
 
       <!-- באנר ירוק חי כאשר אחד מבני הזוג במצב "אני בסופר" -->
@@ -282,10 +274,7 @@
 
           <div class="grid grid-cols-2 gap-2.5">
             <div>
-              <div class="flex items-center justify-between mb-1">
-                <label class="text-[11px] font-bold text-slate-600">סופר</label>
-                <button onclick="openQuickAddStoreModal()" class="text-[10px] font-extrabold text-emerald-700 hover:underline">+ סופר</button>
-              </div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">סופר</label>
               <select id="scan-store-select" onchange="handleScanStoreChanged()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
             </div>
             <div>
@@ -319,14 +308,7 @@
             </button>
           </div>
 
-          <div class="flex gap-2">
-            <button onclick="addEmptyDraftRow()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-2.5 px-3 rounded-xl transition">
-              + הוסף שורה ידנית
-            </button>
-            <button onclick="loadSampleReceipt()" class="flex-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold py-2.5 px-3 rounded-xl border border-emerald-200 transition">
-              🧪 קבלת דוגמה
-            </button>
-          </div>
+
         </div>
 
         <!-- מסך אימות והתאמת מוצרים + Aliases + דילוג על מחירים זהים -->
@@ -349,7 +331,10 @@
 
           <p id="draft-help-text" class="text-[11px] text-slate-500">כל התאמה שתבחר תישמר אוטומטית ככינוי (Alias) למוצר לפעמים הבאות.</p>
           <div id="draft-rows-container" class="space-y-2.5"></div>
-          <div id="draft-actions-row" class="flex gap-2 pt-2">
+          <button type="button" onclick="addEmptyDraftRow()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-2 px-3 rounded-xl transition">
+            + הוסף שורה שפוספסה בקבלה
+          </button>
+          <div id="draft-actions-row" class="flex gap-2 pt-1">
             <button onclick="saveVerifiedReceiptPrices()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold py-3 rounded-xl shadow-md transition">
               💾 שמור מחירים
             </button>
@@ -541,7 +526,7 @@
       doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const APP_VERSION = 'v1.8';
+    const APP_VERSION = 'v1.1';
     const PRIMARY_GEMINI_MODEL = 'gemini-3.8-flash';
     const FALLBACK_GEMINI_MODELS = ['gemini-3.5-flash', 'gemini-flash-latest'];
     const OCR_FIRST_BYTE_TIMEOUT_MS = 35000;  // אם אין שום תגובה ראשונית תוך 35 שנ' -> מעבר לגיבוי
@@ -1144,9 +1129,6 @@
     window.cycleNickname = () => window.setNickname(state.nickname === 'נחמן' ? 'רותי' : 'נחמן');
 
     function renderHeader() {
-      document.getElementById('header-nickname').textContent = state.nickname;
-      document.getElementById('header-avatar').textContent = state.nickname === 'נחמן' ? '👨🏻' : '👩🏻';
-
       const left = state.activeList.filter(i => !i.isChecked).length;
       const badge = document.getElementById('nav-badge');
       badge.textContent = left;
@@ -2120,20 +2102,17 @@
                 const { value, done } = await reader.read();
                 if (done) break;
                 buffer += decoder.decode(value, { stream: true });
-                const lines = buffer.split(/?
-/);
+                const lines = buffer.split(/\r?\n/);
                 buffer = lines.pop() || '';
                 for (const ln of lines) processSseLine(ln);
               }
               buffer += decoder.decode();
               if (buffer.trim()) {
-                for (const ln of buffer.split(/?
-/)) processSseLine(ln);
+                for (const ln of buffer.split(/\r?\n/)) processSseLine(ln);
               }
             } else {
               const fullSse = await res.text();
-              for (const ln of fullSse.split(/?
-/)) processSseLine(ln);
+              for (const ln of fullSse.split(/\r?\n/)) processSseLine(ln);
             }
           }
         } catch (netErr) {
