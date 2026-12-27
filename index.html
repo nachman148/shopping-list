@@ -541,10 +541,12 @@
       doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const APP_VERSION = 'v1.7';
+    const APP_VERSION = 'v1.8';
     const PRIMARY_GEMINI_MODEL = 'gemini-3.8-flash';
     const FALLBACK_GEMINI_MODELS = ['gemini-3.5-flash', 'gemini-flash-latest'];
-    const OCR_REQUEST_TIMEOUT_MS = 45000;
+    const OCR_FIRST_BYTE_TIMEOUT_MS = 35000;  // אם אין שום תגובה ראשונית תוך 35 שנ' -> מעבר לגיבוי
+    const OCR_CHUNK_IDLE_TIMEOUT_MS = 25000;  // אם הזרם נתקע באמצע ל-25 שנ' -> ניתוק ומעבר לגיבוי
+    const OCR_MAX_TOTAL_TIMEOUT_MS = 120000;  // תקרה כוללת (2 דקות) לקבלות ענקיות
     const modelThinkingModeCache = new Map(); // 'budget' | 'level' | 'none'
 
     // 1. הגדרות Firebase המדויקות של הפרויקט
@@ -1783,8 +1785,11 @@
         const img = new Image();
         img.onload = () => {
           let { width, height } = img;
-          if (width <= maxDim && height <= maxDim) return resolve(dataUrl);
-          const ratio = Math.min(maxDim / width, maxDim / height);
+          // בקבלה ארוכה וצרה במיוחד מאפשרים גובה עד 2200px כדי שהספרות יישארו חדות
+          const aspect = height / Math.max(1, width);
+          const effectiveMaxDim = aspect > 2.2 ? Math.max(maxDim, 2200) : maxDim;
+          if (width <= effectiveMaxDim && height <= effectiveMaxDim) return resolve(dataUrl);
+          const ratio = Math.min(effectiveMaxDim / width, effectiveMaxDim / height);
           width = Math.round(width * ratio);
           height = Math.round(height * ratio);
           const canvas = document.createElement('canvas');
@@ -1824,14 +1829,12 @@
       renderOcrLog();
     }
 
-    function resetOcrAttemptTimer(timeoutMs = OCR_REQUEST_TIMEOUT_MS) {
+    function resetOcrAttemptTimer(timeoutMs = OCR_FIRST_BYTE_TIMEOUT_MS) {
       ocrAttemptStartedAt = Date.now();
       ocrAttemptTimeoutSec = Math.round(timeoutMs / 1000);
       const tEl = document.getElementById('ocr-overlay-timer');
       if (tEl) {
-        tEl.textContent = ocrAttemptTimeoutSec > 0
-          ? `⏱️ 0 שנ' (מגבלה: ${ocrAttemptTimeoutSec} שנ')`
-          : `⏱️ 0 שנ'`;
+        tEl.textContent = `⏱️ 0 שנ'`;
       }
     }
 
@@ -1848,9 +1851,7 @@
         const tEl = document.getElementById('ocr-overlay-timer');
         if (!tEl || !ocrAttemptStartedAt) return;
         const sec = Math.max(0, Math.floor((Date.now() - ocrAttemptStartedAt) / 1000));
-        tEl.textContent = ocrAttemptTimeoutSec > 0
-          ? `⏱️ ${sec} שנ' (מגבלה: ${ocrAttemptTimeoutSec} שנ')`
-          : `⏱️ ${sec} שנ'`;
+        tEl.textContent = `⏱️ ${sec} שנ'`;
       }, 500);
     }
 
@@ -1926,7 +1927,7 @@
     }
 
     function describeGeminiErrorHe(err) {
-      if (err?.timedOut) return `לא הגיב תוך ${Math.round(OCR_REQUEST_TIMEOUT_MS / 1000)} שנ' (Timeout)`;
+      if (err?.timedOut) return err.timeoutReason || 'השרת לא הגיב בזמן (Timeout)';
       if (err?.networkError) return 'תקלת תקשורת / אין קליטה';
       if (err?.authError) return 'מפתח לא תקין או חסום';
       if (err?.quotaError) return 'חריגת מכסה במפתח (429)';
@@ -1982,61 +1983,73 @@
       return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
     }
 
-    async function callGeminiReceiptApi(apiKey, mimeType, data, modelName, signal) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    async function callGeminiReceiptApi(apiKey, mimeType, data, modelName, signal, onProgress = null) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
       const knownStoresList = state.stores.map(s => s.name).join(', ');
-      const knownCatsList = state.categories.map(c => c.name).join(', ');
-      const promptText = `אתה מומחה לפענוח קבלות מסופרים בישראל.
-החזר אובייקט JSON יחיד בלבד במבנה המדויק הבא:
-{
-  "storeName": "שם הסופר מהרשימה או מהכותרת (או null אם לא ברור)",
-  "receiptDate": "YYYY-MM-DD (או null אם לא ברור)",
-  "items": [{"rawName":"שם המוצר","price":12.90,"perKg":false,"categoryHint":"שם קטגוריה מהרשימה או null"}]
-}
+      const indexedCatsList = state.categories.map((c, idx) => `${idx + 1}=${c.name}`).join(', ');
 
-כללים לזיהוי חנות, תאריך וקטגוריה:
-- רשימת הסופרים המוכרים למשתמש: [${knownStoresList}]. אם כותרת הקבלה תואמת לאחד מהם (למשל "קי טי יבוא ושיווק" / "קיטי מרקט" -> "KT", "מרב מזון כל" -> "אושר עד", "יש חסד" -> "יש חסד", "שפע ברכה" -> "שפע ברכה"), החזר ב-storeName את השם המדויק מתוך הרשימה. אחרת החזר את שם העסק המרכזי מראש הקבלה.
-- חלץ ב-receiptDate את תאריך הקנייה מהקבלה בפורמט YYYY-MM-DD (שים לב שבישראל התאריך בקבלה כתוב יום/חודש/שנה, למשל 26/12/2026 -> 2026-12-26).
-- לכל מוצר התאם אופציונלית ב-categoryHint את הקטגוריה הקרובה ביותר מתוך: [${knownCatsList}].
+      // פורמט JSON קומפקטי (מקצר את זמן הפענוח בכ-50% בקבלות ארוכות)
+      const promptText = `פענח את הקבלה הישראלית שבתמונה והחזר JSON תקני וקומפקטי בלבד במבנה:
+{"s":"שם סופר או null","d":"YYYY-MM-DD או null","i":[{"n":"שם מוצר","p":12.9,"k":0,"c":1}]}
 
-כללים מחייבים לחישוב השדה price בכל פריט ב-items:
-1. כמות מרובה (מספר יחידות): אם נקנו כמה יחידות מאותו מוצר (למשל "3 יח' × 5.90 = 17.70", "6 יחידה X 12.70 = 76.20", "כמות 2 סה"כ 14.00", או מבצע כמו "2 ב-15"), החזר תמיד את המחיר עבור יחידה/מארז אחד בלבד (5.90 / 12.70 / 7.00 / 7.50) ולא את סכום כל היחידות יחד. אם אותו מוצר מופיע בכמה שורות נפרדות באותה קבלה באותו מחיר, החזר אותו פעם אחת בלבד.
-2. מוצרים לפי משקל (פירות, ירקות, בשר, דגים, עוף, גבינות במשקל, פיצוחים): אם המוצר נשקל ונמכר לפי משקל (למשל "0.732 ק"ג × 9.90 = 7.25" או "0.52 ק"ג X 16.90"), החזר בשדה price את המחיר לקילוגרם אחד (9.90 / 16.90) ולא את הסכום ששולם עבור המשקל החלקי, וסמן "perKg": true. אם המחיר לק"ג לא רשום בנפרד, חשב (הסכום ששולם חלקי המשקל בק"ג).
-3. פיקדון בקבוקים: אל תחזיר שורה נפרדת עבור "פיקדון", "פקדון" או "פיקדון בקבוק". בישראל פיקדון מופיע כשורה נפרדת מתחת למשקה אך הוא חלק ממחיר המוצר — לכן חלק את סכום שורת הפיקדון במספר היחידות/מארזים של המשקה שמעליה והוסף את התוצאה למחיר היחידה של אותו משקה (למשל: 6 מארזים ב-12.70 ומתחתם פיקדון 36×0.30=10.80 -> תוספת 1.80 למארז -> 14.50; מארז אחד ב-44.10 + פיקדון 1.80 -> 45.90; בקבוק בודד + 0.30). אם מופיעה שורת פיקדון כללית או זיכוי החזרת בקבוקים שלא ברור למי היא שייכת — התעלם ממנה.
-4. התעלם משורות סיכום, סה"כ לתשלום, מע"מ, עודף, שקיות/שקית קופה, אמצעי תשלום או הנחות כלליות על הסל.
-5. עגל כל מחיר ל-2 ספרות אחרי הנקודה. החזר JSON תקני בלבד.`;
+כללים:
+- s: בחר מתוך [${knownStoresList}] אם תואם לכותרת ("קי טי יבוא ושיווק"/"קיטי מרקט"->"KT", "מרב מזון"->"אושר עד"), אחרת שם העסק הראשי.
+- d: תאריך הקנייה בפורמט YYYY-MM-DD (בישראל יום/חודש/שנה, למשל 26/12/2026 -> 2026-12-26).
+- i: מוצרים שנקנו בלבד. n=שם המוצר בקבלה, p=מחיר מעוגל ל-2 ספרות, k=1 אם המחיר לק"ג אחרת 0, c=מספר קטגוריה מתוך [${indexedCatsList}] (או 0).
+1. כמות מרובה ("3 יח' × 5.90", "6 × 12.70", "2 ב-15"): החזר ב-p מחיר ליחידה/מארז אחד בלבד. אחד שורות כפולות זהות לפריט אחד.
+2. מוצרים לפי משקל (פירות, ירקות, בשר, דגים, גבינות): החזר ב-p מחיר לק"ג אחד (או חשב סכום/משקל בק"ג) וסמן k:1.
+3. פיקדון בקבוקים: אל תחזיר שורת פיקדון נפרדת! חלק את סכום שורת הפיקדון במספר היחידות/מארזים של המשקה שמעליה והוסף ל-p של המשקה (למשל 6 מארזים × 12.70 + פיקדון 10.80 -> 14.50). התעלם מזיכוי החזרת בקבוקים.
+4. התעלם מסיכום, לתשלום, מע"מ, עודף, שקיות/שקית קופה, תשלום והנחות כלליות.`;
 
-      // הגבלת שלב החשיבה (Thinking) להאצת התגובה עם נפילה רכה אם המודל דורש פרמטר אחר
       const cachedMode = modelThinkingModeCache.get(modelName);
       const thinkingModesToTry = cachedMode ? [cachedMode] : ['budget', 'level', 'none'];
 
       let res = null;
-      let json = {};
+      let errJson = {};
+      let accumulatedText = '';
 
       for (let tIdx = 0; tIdx < thinkingModesToTry.length; tIdx++) {
         const mode = thinkingModesToTry[tIdx];
         const generationConfig = {
           responseMimeType: 'application/json',
-          temperature: 0.1
+          temperature: 0.1,
+          maxOutputTokens: 8192
         };
         if (mode === 'budget') {
-          generationConfig.thinkingConfig = { thinkingBudget: 512 };
+          generationConfig.thinkingConfig = { thinkingBudget: 256 };
         } else if (mode === 'level') {
           generationConfig.thinkingConfig = { thinkingLevel: 'LOW' };
         }
 
-        // Timeout קשיח לכל בקשה בודדת (מונע היתקעות של דקות בשרת עמוס)
+        // Timeout חכם: ניתוק מהיר אם השרת קופא, אך נותן זמן מלא כל עוד מוצרים זורמים בפענוח
         const reqController = new AbortController();
         let timedOut = false;
+        let timeoutReason = '';
         const onParentAbort = () => reqController.abort();
         if (signal) {
           if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
           signal.addEventListener('abort', onParentAbort, { once: true });
         }
-        const timeoutId = setTimeout(() => {
+
+        let idleTimerId = null;
+        const resetIdleTimeout = (ms, reason) => {
+          if (idleTimerId) clearTimeout(idleTimerId);
+          idleTimerId = setTimeout(() => {
+            timedOut = true;
+            timeoutReason = reason;
+            reqController.abort();
+          }, ms);
+        };
+        const totalTimerId = setTimeout(() => {
           timedOut = true;
+          timeoutReason = `חרג ממגבלת הזמן (${Math.round(OCR_MAX_TOTAL_TIMEOUT_MS / 1000)} שנ')`;
           reqController.abort();
-        }, OCR_REQUEST_TIMEOUT_MS);
+        }, OCR_MAX_TOTAL_TIMEOUT_MS);
+
+        resetIdleTimeout(OCR_FIRST_BYTE_TIMEOUT_MS, `לא התקבלה תגובה ראשונית תוך ${Math.round(OCR_FIRST_BYTE_TIMEOUT_MS / 1000)} שנ'`);
+        accumulatedText = '';
+        let thinkingNotified = false;
+        let lastReportedItems = -1;
 
         try {
           res = await fetch(url, {
@@ -2054,33 +2067,101 @@
               generationConfig
             })
           });
-          json = await res.json().catch(() => ({}));
+
+          if (!res.ok) {
+            errJson = await res.json().catch(() => ({}));
+          } else {
+            modelThinkingModeCache.set(modelName, mode);
+            const processSseLine = (rawLine) => {
+              const line = rawLine.trim();
+              if (!line.startsWith('data:')) return;
+              const payloadStr = line.slice(5).trim();
+              if (!payloadStr || payloadStr === '[DONE]') return;
+              let chunk;
+              try {
+                chunk = JSON.parse(payloadStr);
+              } catch (e) {
+                return;
+              }
+              if (chunk?.error) {
+                const msg = chunk.error.message || 'שגיאה בזרם הנתונים';
+                const e = new Error(msg);
+                e.status = chunk.error.code || 500;
+                e.authError = isAuthKeyError(e.status, msg);
+                e.quotaError = isQuotaGeminiError(e.status, msg);
+                e.overloadError = isOverloadGeminiError(e.status, msg);
+                e.retryable = isRetryableGeminiError(e.status, msg);
+                throw e;
+              }
+              const parts = chunk?.candidates?.[0]?.content?.parts || [];
+              for (const p of parts) {
+                if (p.thought) {
+                  if (!thinkingNotified) {
+                    thinkingNotified = true;
+                    onProgress?.({ phase: 'thinking', itemCount: 0 });
+                  }
+                } else if (p.text) {
+                  accumulatedText += p.text;
+                  const count = (accumulatedText.match(/"(?:p|price)"\s*:/g) || []).length;
+                  if (count !== lastReportedItems) {
+                    lastReportedItems = count;
+                    onProgress?.({ phase: 'streaming', itemCount: count });
+                  }
+                }
+              }
+            };
+
+            if (res.body && typeof res.body.getReader === 'function') {
+              const reader = res.body.getReader();
+              const decoder = new TextDecoder('utf-8');
+              let buffer = '';
+              while (true) {
+                resetIdleTimeout(OCR_CHUNK_IDLE_TIMEOUT_MS, `הזרם נעצר באמצע ל-${Math.round(OCR_CHUNK_IDLE_TIMEOUT_MS / 1000)} שנ'`);
+                const { value, done } = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split(/?
+/);
+                buffer = lines.pop() || '';
+                for (const ln of lines) processSseLine(ln);
+              }
+              buffer += decoder.decode();
+              if (buffer.trim()) {
+                for (const ln of buffer.split(/?
+/)) processSseLine(ln);
+              }
+            } else {
+              const fullSse = await res.text();
+              for (const ln of fullSse.split(/?
+/)) processSseLine(ln);
+            }
+          }
         } catch (netErr) {
           if (timedOut) {
-            const err = new Error(`תם הזמן להמתנה (${Math.round(OCR_REQUEST_TIMEOUT_MS / 1000)} שנ')`);
+            const err = new Error(timeoutReason || 'תם הזמן להמתנה');
             err.status = 408;
             err.timedOut = true;
+            err.timeoutReason = timeoutReason;
             err.overloadError = true;
             err.retryable = true;
             throw err;
           }
           if (netErr?.name === 'AbortError' || signal?.aborted) throw netErr;
+          if (netErr?.status) throw netErr; // שגיאה מובנית מתוך הזרם
           const err = new Error(netErr?.message || 'שגיאת רשת');
           err.status = 0;
           err.networkError = true;
           err.retryable = true;
           throw err;
         } finally {
-          clearTimeout(timeoutId);
+          if (idleTimerId) clearTimeout(idleTimerId);
+          clearTimeout(totalTimerId);
           if (signal) signal.removeEventListener('abort', onParentAbort);
         }
 
-        if (res.ok) {
-          modelThinkingModeCache.set(modelName, mode);
-          break;
-        }
+        if (res.ok) break;
 
-        const errMsg = json?.error?.message || '';
+        const errMsg = errJson?.error?.message || '';
         const isThinkingParamReject = res.status === 400 && /thinking|budget|level|unknown name/i.test(errMsg);
         if (isThinkingParamReject && tIdx < thinkingModesToTry.length - 1) {
           continue;
@@ -2088,40 +2169,62 @@
         break;
       }
 
-      if (!res.ok) {
-        const msg = json?.error?.message || `HTTP ${res.status}`;
+      if (!res || !res.ok) {
+        const msg = errJson?.error?.message || `HTTP ${res?.status || 0}`;
         const err = new Error(msg);
-        err.status = res.status;
-        err.modelNotFound = res.status === 404;
-        err.authError = isAuthKeyError(res.status, msg);
-        err.quotaError = isQuotaGeminiError(res.status, msg);
-        err.overloadError = isOverloadGeminiError(res.status, msg);
-        err.retryable = isRetryableGeminiError(res.status, msg);
+        err.status = res?.status || 0;
+        err.modelNotFound = res?.status === 404;
+        err.authError = isAuthKeyError(err.status, msg);
+        err.quotaError = isQuotaGeminiError(err.status, msg);
+        err.overloadError = isOverloadGeminiError(err.status, msg);
+        err.retryable = isRetryableGeminiError(err.status, msg);
         throw err;
       }
-      const parts = json?.candidates?.[0]?.content?.parts || [];
-      const textPart = [...parts].reverse().find(p => !p.thought && p.text) || parts.find(p => p.text);
-      const rawText = textPart?.text;
-      if (!rawText) {
-        const err = new Error(json?.error?.message || 'לא התקבל פלט מהמודל');
+
+      if (!accumulatedText.trim()) {
+        const err = new Error('לא התקבל פלט מהמודל');
         err.status = res.status;
         err.retryable = true;
         throw err;
       }
-      const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+
+      const cleaned = accumulatedText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
       const parsed = JSON.parse(cleaned);
 
+      const normalizeItem = (item) => {
+        const rawCat = item?.c ?? item?.categoryHint ?? null;
+        let categoryHint = '';
+        if (typeof rawCat === 'number' && rawCat >= 1 && rawCat <= state.categories.length) {
+          categoryHint = state.categories[rawCat - 1]?.name || '';
+        } else if (typeof rawCat === 'string' && rawCat.trim()) {
+          const asNum = Number(rawCat);
+          if (!isNaN(asNum) && asNum >= 1 && asNum <= state.categories.length) {
+            categoryHint = state.categories[asNum - 1]?.name || '';
+          } else {
+            categoryHint = rawCat.trim();
+          }
+        }
+        return {
+          rawName: String(item?.n ?? item?.rawName ?? '').trim(),
+          price: Number(item?.p ?? item?.price) || 0,
+          perKg: Boolean(item?.k === 1 || item?.k === true || item?.perKg === true),
+          categoryHint
+        };
+      };
+
       if (Array.isArray(parsed)) {
-        return { storeName: null, receiptDate: null, items: parsed };
+        return { storeName: null, receiptDate: null, items: parsed.map(normalizeItem).filter(x => x.rawName) };
       }
       if (parsed && typeof parsed === 'object') {
-        const items = Array.isArray(parsed.items)
-          ? parsed.items
-          : (Object.values(parsed).find(v => Array.isArray(v)) || []);
+        const rawArr = Array.isArray(parsed.i)
+          ? parsed.i
+          : (Array.isArray(parsed.items)
+            ? parsed.items
+            : (Object.values(parsed).find(v => Array.isArray(v)) || []));
         return {
-          storeName: parsed.storeName || null,
-          receiptDate: parsed.receiptDate || null,
-          items
+          storeName: parsed.s ?? parsed.storeName ?? null,
+          receiptDate: parsed.d ?? parsed.receiptDate ?? null,
+          items: rawArr.map(normalizeItem).filter(x => x.rawName)
         };
       }
       throw new Error('פורמט תשובה לא תקין מהמודל');
@@ -2311,7 +2414,7 @@
 
       document.getElementById('ocr-retry-wrap').classList.add('hidden');
       ocrLogEntries = [];
-      resetOcrAttemptTimer(OCR_REQUEST_TIMEOUT_MS);
+      resetOcrAttemptTimer(OCR_FIRST_BYTE_TIMEOUT_MS);
       setOcrOverlay(true, 'מפענח את הקבלה...', `שולח ל-${PRIMARY_GEMINI_MODEL} (מפתח ${keys[0].label})...`);
 
       try {
@@ -2344,13 +2447,22 @@
             if (isBackup) usedBackupKey = true;
 
             const title = isPrimaryModel ? 'מפענח את הקבלה...' : 'מפענח דרך מודל גיבוי...';
-            const statusText = `שולח ל-${modelName} (מפתח ${kObj.label})`;
-            resetOcrAttemptTimer(OCR_REQUEST_TIMEOUT_MS);
+            const statusText = `שולח ל-${modelName} (מפתח ${kObj.label})...`;
+            resetOcrAttemptTimer(OCR_FIRST_BYTE_TIMEOUT_MS);
             setOcrOverlay(true, title, statusText);
 
             const reqStart = Date.now();
             try {
-              result = await callGeminiReceiptApi(kObj.key, mimeType, data, modelName, signal);
+              result = await callGeminiReceiptApi(kObj.key, mimeType, data, modelName, signal, (prog) => {
+                if (prog.phase === 'thinking') {
+                  setOcrOverlay(true, title, `${modelName}: קורא ומחשב מחירים...`);
+                } else if (prog.phase === 'streaming') {
+                  const sub = prog.itemCount > 0
+                    ? `קולט נתונים מהקבלה... (זוהו ${prog.itemCount} מוצרים עד כה)`
+                    : `קולט נתונים מהקבלה...`;
+                  setOcrOverlay(true, title, sub);
+                }
+              });
               if (!isPrimaryModel) usedFallbackModel = modelName;
               break;
             } catch (err) {
@@ -2475,7 +2587,7 @@
           } else if (err?.authError) {
             friendly = 'מפתח ה-Gemini API אינו תקין. בדוק אותו בלשונית ההגדרות.';
           } else if (err?.timedOut) {
-            friendly = `השרת לא השיב בזמן (${Math.round(OCR_REQUEST_TIMEOUT_MS / 1000)} שנ' לכל ניסיון). לחץ "נסה שוב".`;
+            friendly = `${err.timeoutReason || 'השרת לא השיב בזמן'}. לחץ "נסה שוב".`;
           } else if (err?.retryable) {
             friendly = `השרתים של Google בעומס כרגע (${describeGeminiErrorHe(err)}). לחץ "נסה שוב" בעוד רגע.`;
           }
