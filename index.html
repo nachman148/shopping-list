@@ -57,6 +57,7 @@
       100% { transform: translateY(0); opacity: 0.95; }
     }
     .scan-laser { animation: scanLaser 1.9s ease-in-out infinite; }
+    .masked-secret { -webkit-text-security: disc; text-security: disc; }
   </style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col selection:bg-emerald-100">
@@ -281,7 +282,7 @@
             <span class="text-xs font-extrabold text-emerald-800 flex items-center gap-1">
               <span>⚡</span> הוספה מהירה (נפוצים אצלנו)
             </span>
-            <span class="text-[10px] font-semibold text-slate-400">לחיצה להוספה/הסרה</span>
+            <span class="text-[10px] font-semibold text-slate-400">לחיצה להוספה לרשימה</span>
           </div>
           <div id="build-quick-add-chips" class="flex flex-wrap gap-1.5"></div>
         </div>
@@ -447,8 +448,11 @@
                 <span class="text-xs font-extrabold text-slate-800">👨🏻 נחמן</span>
                 <button type="button" onclick="assignMyEmail('nachman')" class="text-[11px] font-bold text-emerald-700 hover:underline">שייך למייל שלי</button>
               </div>
-              <input type="email" id="key-nachman-email" placeholder="מייל גוגל של נחמן" dir="ltr" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
-              <input type="password" id="key-nachman-api" placeholder="מפתח API של נחמן" dir="ltr" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <input type="text" inputmode="email" id="key-nachman-email" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="מייל גוגל של נחמן" dir="ltr" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <div class="flex items-center gap-1.5">
+                <input type="text" id="key-nachman-api" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="מפתח API של נחמן" dir="ltr" class="masked-secret flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <button type="button" onclick="toggleKeyMask('key-nachman-api', this)" title="הצג/הסתר מפתח" class="shrink-0 w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-500 text-xs flex items-center justify-center">👁️</button>
+              </div>
             </div>
 
             <!-- מפתח רותי -->
@@ -457,8 +461,11 @@
                 <span class="text-xs font-extrabold text-slate-800">👩🏻 רותי</span>
                 <button type="button" onclick="assignMyEmail('ruti')" class="text-[11px] font-bold text-emerald-700 hover:underline">שייך למייל שלי</button>
               </div>
-              <input type="email" id="key-ruti-email" placeholder="מייל גוגל של רותי" dir="ltr" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
-              <input type="password" id="key-ruti-api" placeholder="מפתח API של רותי" dir="ltr" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <input type="text" inputmode="email" id="key-ruti-email" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="מייל גוגל של רותי" dir="ltr" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <div class="flex items-center gap-1.5">
+                <input type="text" id="key-ruti-api" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="מפתח API של רותי" dir="ltr" class="masked-secret flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <button type="button" onclick="toggleKeyMask('key-ruti-api', this)" title="הצג/הסתר מפתח" class="shrink-0 w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-500 text-xs flex items-center justify-center">👁️</button>
+              </div>
             </div>
 
             <div id="keys-test-status" class="hidden text-xs font-bold rounded-xl px-3 py-2 bg-slate-50 border border-slate-200 text-slate-700"></div>
@@ -503,6 +510,21 @@
               נקה את כל הרשימה הפעילה (אישור כפול)
             </button>
           </div>
+        </div>
+
+        <!-- כרטיס בדיקה זמני ל-meta/catalog (יוסר ב-v1.5) -->
+        <div class="bg-sky-50/70 rounded-2xl p-3.5 shadow-sm border border-sky-200 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-sky-900">🧪 בדיקת גישה זמנית: <span dir="ltr" class="font-mono">meta/catalog</span></span>
+            <span class="bg-sky-100 text-sky-800 text-[10px] font-bold px-2 py-0.5 rounded-full">יוסר ב-v1.5</span>
+          </div>
+          <p class="text-[11px] text-sky-800/80 leading-relaxed">
+            בודק קריאה וכתיבה בטוחה ל-<span dir="ltr" class="font-mono">meta/catalog</span> (בלי לשנות מוצרים קיימים) כדי לוודא שהמסמך פתוח לכתיבה לשתי האפליקציות.
+          </p>
+          <button type="button" id="btn-test-catalog-rw" onclick="testCatalogReadWrite()" class="w-full bg-sky-600 hover:bg-sky-700 active:scale-[0.99] text-white text-xs font-extrabold py-2.5 px-3 rounded-xl shadow-sm transition">
+            🔍 בדוק קריאה וכתיבה ב-meta/catalog
+          </button>
+          <div id="catalog-check-result" class="hidden text-xs rounded-xl p-2.5 border leading-relaxed space-y-1"></div>
         </div>
 
         <!-- תווית גרסה גלויה -->
@@ -561,7 +583,7 @@
       doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const APP_VERSION = 'v1.3';
+    const APP_VERSION = 'v1.4';
     const PRIMARY_GEMINI_MODEL = 'gemini-3.5-flash';
     const FALLBACK_GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest'];
     const OCR_FIRST_BYTE_TIMEOUT_MS = 20000;  // אם אין שום תגובה ראשונית תוך 20 שנ' -> מעבר מהיר לגיבוי
@@ -678,8 +700,10 @@
       stores: [],
       activeList: [],
       priceHistory: [],
-      latestPriceMap: new Map(),   // key: `${masterItemId}__${storeId}` -> latest record
-      cheapestPriceMap: new Map(), // key: masterItemId -> { storeId, storeName, price, perKg }
+      latestPriceMap: new Map(),        // key: `${masterItemId}__${storeId}` -> best normalized latest record
+      latestVariantPriceMap: new Map(), // key: `${masterItemId}__${variantId || 'default'}__${storeId}` -> latest record
+      cheapestPriceMap: new Map(),      // key: masterItemId -> cheapest normalized option across stores
+      itemStorePricesMap: new Map(),    // key: masterItemId -> sorted list of latest prices across stores & variants
       session: { active: false, shopperName: '', shopperEmail: '', storeId: '', storeName: '', startedAt: 0 },
       lastCheckout: null,          // { items: [...], checkedOutAt: ts, by: name }
       aiKeys: { nachmanEmail: '', nachmanKey: '', rutiEmail: '', rutiKey: '' },
@@ -757,39 +781,101 @@
       });
     }
 
-    // בניית אינדקס מחירים מהיר (O(1) לשליפה בכל סופר והשוואת מחיר זול ביותר)
+    function getMasterItemById(masterItemId) {
+      if (!masterItemId) return null;
+      return state.masterItems.find(x => x.id === masterItemId) || null;
+    }
+
+    function getMasterItemVariants(masterItemId) {
+      const m = getMasterItemById(masterItemId);
+      return Array.isArray(m?.variants) ? m.variants : [];
+    }
+
+    function findVariantOnMaster(m, variantId) {
+      if (!m || !variantId || !Array.isArray(m.variants)) return null;
+      return m.variants.find(v => v.id === variantId) || null;
+    }
+
+    function getRecordFactor(rec, masterById) {
+      const direct = Number(rec?.unitFactor);
+      if (direct > 0) return direct;
+      if (rec?.variantId && rec?.masterItemId) {
+        const m = masterById ? masterById.get(rec.masterItemId) : getMasterItemById(rec.masterItemId);
+        const v = findVariantOnMaster(m, rec.variantId);
+        if (v && Number(v.factor) > 0) return Number(v.factor);
+      }
+      return 1;
+    }
+
+    // בניית אינדקס מחירים מהיר (תומך בסוגים/גדלים מנורמלים ובמחיר מדויק לכל סוג וסופר)
     function rebuildPriceIndex() {
-      const latestMap = new Map();
+      const latestVariantMap = new Map();
+      const latestStoreMap = new Map();
+      const itemPricesMap = new Map();
       const validStoreIds = new Set(state.stores.map(s => s.id));
       const storeNameById = new Map(state.stores.map(s => [s.id, s.name]));
+      const masterById = new Map(state.masterItems.map(m => [m.id, m]));
 
-      // state.priceHistory כבר ממוין מהחדש לישן
+      // state.priceHistory כבר ממוין מהחדש לישן — הרשומה הראשונה לכל (מוצר, סוג, סופר) היא העדכנית ביותר
       for (const rec of state.priceHistory) {
         if (!rec.masterItemId || !rec.storeId) continue;
-        const key = `${rec.masterItemId}__${rec.storeId}`;
-        if (!latestMap.has(key)) {
-          latestMap.set(key, rec);
+        const price = Number(rec.price);
+        if (!(price > 0)) continue;
+        const vId = rec.variantId || '';
+        const vKey = `${rec.masterItemId}__${vId || 'default'}__${rec.storeId}`;
+        if (latestVariantMap.has(vKey)) continue;
+
+        const m = masterById.get(rec.masterItemId);
+        const vObj = findVariantOnMaster(m, vId);
+        const unitFactor = getRecordFactor(rec, masterById);
+        const normalizedPrice = price / unitFactor;
+        const enriched = {
+          ...rec,
+          price,
+          variantId: vId,
+          variantLabel: rec.variantLabel || vObj?.label || '',
+          unitFactor,
+          normalizedPrice,
+          storeName: storeNameById.get(rec.storeId) || rec.storeName || ''
+        };
+        latestVariantMap.set(vKey, enriched);
+
+        if (!validStoreIds.has(rec.storeId)) continue;
+
+        if (!itemPricesMap.has(rec.masterItemId)) itemPricesMap.set(rec.masterItemId, []);
+        itemPricesMap.get(rec.masterItemId).push(enriched);
+
+        // לכל סופר שומרים כנציג להשוואת הסל את האפשרות המשתלמת ביותר (לפי מחיר מנורמל ליחידת בסיס)
+        const sKey = `${rec.masterItemId}__${rec.storeId}`;
+        const prevStoreBest = latestStoreMap.get(sKey);
+        if (!prevStoreBest || normalizedPrice < prevStoreBest.normalizedPrice) {
+          latestStoreMap.set(sKey, enriched);
         }
       }
 
       const cheapestMap = new Map();
-      for (const rec of latestMap.values()) {
-        if (!validStoreIds.has(rec.storeId)) continue;
-        const price = Number(rec.price);
-        if (!(price > 0)) continue;
-        const prev = cheapestMap.get(rec.masterItemId);
-        if (!prev || price < prev.price) {
-          cheapestMap.set(rec.masterItemId, {
-            storeId: rec.storeId,
-            storeName: storeNameById.get(rec.storeId) || rec.storeName || '',
-            price,
-            perKg: !!rec.perKg
+      for (const [mId, list] of itemPricesMap.entries()) {
+        list.sort((a, b) => a.normalizedPrice - b.normalizedPrice || (b.date || '').localeCompare(a.date || ''));
+        const best = list[0];
+        if (best) {
+          cheapestMap.set(mId, {
+            storeId: best.storeId,
+            storeName: best.storeName,
+            price: best.price,
+            normalizedPrice: best.normalizedPrice,
+            variantId: best.variantId,
+            variantLabel: best.variantLabel,
+            unitFactor: best.unitFactor,
+            perKg: !!best.perKg,
+            date: best.date || ''
           });
         }
       }
 
-      state.latestPriceMap = latestMap;
+      state.latestVariantPriceMap = latestVariantMap;
+      state.latestPriceMap = latestStoreMap;
       state.cheapestPriceMap = cheapestMap;
+      state.itemStorePricesMap = itemPricesMap;
     }
 
     function saveDemoState() {
@@ -1164,7 +1250,7 @@
           categories: state.categories,
           masterItems: state.masterItems,
           stores: state.stores
-        });
+        }, { merge: true });
       } else {
         saveDemoState();
         renderAfterCatalogChange();
@@ -1244,15 +1330,82 @@
       return state.latestPriceMap.get(`${masterItemId}__${storeId}`) || null;
     }
 
+    function getLatestVariantRecordForStore(masterItemId, variantId, storeId) {
+      if (!masterItemId || !storeId) return null;
+      return state.latestVariantPriceMap.get(`${masterItemId}__${variantId || 'default'}__${storeId}`) || null;
+    }
+
     function getLatestPriceForStore(masterItemId, storeId) {
       const rec = getLatestRecordForStore(masterItemId, storeId);
-      return rec ? Number(rec.price) : null;
+      if (!rec) return null;
+      return Number(rec.normalizedPrice ?? rec.price);
     }
 
     function getCheapestStoreForItem(masterItemId) {
       if (!masterItemId) return null;
       return state.cheapestPriceMap.get(masterItemId) || null;
     }
+
+    function isOldPriceDate(dateStr, daysThreshold = 60) {
+      if (!dateStr) return false;
+      const ts = Date.parse(dateStr);
+      if (isNaN(ts)) return false;
+      return (Date.now() - ts) > daysThreshold * 24 * 60 * 60 * 1000;
+    }
+
+    window.openItemPriceCompareModal = (masterItemId) => {
+      const m = getMasterItemById(masterItemId);
+      if (!m) return;
+      const entries = state.itemStorePricesMap.get(masterItemId) || [];
+      const pricedStoreIds = new Set(entries.map(e => e.storeId));
+      const missingStores = state.stores.filter(s => !pricedStoreIds.has(s.id));
+
+      const rowsHtml = entries.length
+        ? entries.map((e, idx) => {
+            const isBest = idx === 0;
+            const hasFactor = e.unitFactor && Math.abs(e.unitFactor - 1) > 0.001;
+            const oldPrice = isOldPriceDate(e.date, 60);
+            const dateDisp = e.date ? e.date.split('-').reverse().join('.') : '';
+            return `
+              <div class="rounded-2xl p-3 border ${isBest ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-50 border-slate-200'} flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-extrabold text-sm text-slate-900">${isBest ? '🏆 ' : ''}${esc(e.storeName)}</span>
+                    ${e.variantLabel ? `<span class="bg-white border border-slate-200 text-slate-700 text-[10px] font-bold px-2 py-0.5 rounded-full">${esc(e.variantLabel)}</span>` : ''}
+                    ${oldPrice ? `<span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-1.5 py-0.5 rounded-md">מחיר ישן</span>` : ''}
+                  </div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">
+                    ${dateDisp ? `עודכן ${esc(dateDisp)}` : 'ללא תאריך'}${hasFactor ? ` • מנורמל: ₪${e.normalizedPrice.toFixed(2)} ליח'` : ''}
+                  </div>
+                </div>
+                <div class="text-left shrink-0">
+                  <div class="text-base font-black ${isBest ? 'text-emerald-700' : 'text-slate-800'}">₪${e.price.toFixed(2)}</div>
+                  ${e.perKg ? `<div class="text-[10px] font-bold text-slate-500">לק"ג</div>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')
+        : `<div class="text-xs text-slate-500 text-center py-4">אין עדיין מחירים שמורים למוצר זה.</div>`;
+
+      const missingHtml = missingStores.length
+        ? `<div class="pt-1 text-[11px] text-slate-400">ללא מחיר שמור ב: ${missingStores.map(s => esc(s.name)).join(', ')}</div>`
+        : '';
+
+      window.openModal(`השוואת מחירים: ${m.name}`, `
+        <div class="space-y-2.5">
+          ${rowsHtml}
+          ${missingHtml}
+          <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+            <button type="button" onclick="openEditMasterItemModal('${m.id}')" class="text-xs font-bold text-emerald-700 hover:underline">
+              ⚙️ נהל סוגים/גדלים למוצר
+            </button>
+            <button type="button" onclick="closeModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-4 py-2 rounded-xl">
+              סגור
+            </button>
+          </div>
+        </div>
+      `);
+    };
 
     function computeStoreComparisons() {
       const masterActive = state.activeList.filter(i => !i.isOneTime && i.masterItemId);
@@ -1585,23 +1738,35 @@
               ${items.map(entry => {
                 const cheapest = !entry.isOneTime && entry.masterItemId ? getCheapestStoreForItem(entry.masterItemId) : null;
                 const qtyTag = entry.quantity && String(entry.quantity) !== '1' ? `×${entry.quantity}` : '';
+                const hasVarFactor = cheapest && cheapest.unitFactor && Math.abs(cheapest.unitFactor - 1) > 0.001;
+                const cheapestExtra = cheapest
+                  ? (cheapest.variantLabel
+                      ? ` (${esc(cheapest.variantLabel)}${hasVarFactor ? ` • ₪${cheapest.normalizedPrice.toFixed(2)} ליח'` : ''})`
+                      : (cheapest.perKg ? '/ק"ג' : ''))
+                  : '';
                 return `
-                  <div class="flex items-center justify-between px-3.5 py-3 gap-2 transition ${entry.isChecked ? 'bg-slate-50/80 opacity-65' : ''}">
-                    <button onclick="toggleActiveItemChecked('${entry.id}')" class="flex-1 flex items-center gap-3 text-right min-w-0">
-                      <span class="w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 text-xs font-black transition ${entry.isChecked ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 bg-white'}">
-                        ${entry.isChecked ? '✓' : ''}
-                      </span>
-                      <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                          <span class="text-sm font-bold ${entry.isChecked ? 'line-through text-slate-400' : 'text-slate-800'}">${esc(entry.name || entry.customName)}</span>
-                          ${qtyTag ? `<span class="bg-emerald-100 text-emerald-800 text-[11px] font-extrabold px-2 py-0.5 rounded-full">${esc(qtyTag)}</span>` : ''}
-                          ${entry.isOneTime ? `<span class="bg-sky-100 text-sky-700 text-[10px] font-bold px-1.5 py-0.5 rounded-md">חד-פעמי</span>` : ''}
+                  <div class="flex items-center justify-between px-3.5 py-2.5 gap-2 transition ${entry.isChecked ? 'bg-slate-50/80 opacity-65' : ''}">
+                    <div class="flex-1 min-w-0">
+                      <button type="button" onclick="toggleActiveItemChecked('${entry.id}')" class="w-full flex items-center gap-3 text-right min-w-0">
+                        <span class="w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 text-xs font-black transition ${entry.isChecked ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 bg-white'}">
+                          ${entry.isChecked ? '✓' : ''}
+                        </span>
+                        <div class="min-w-0 flex-1">
+                          <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-sm font-bold ${entry.isChecked ? 'line-through text-slate-400' : 'text-slate-800'}">${esc(entry.name || entry.customName)}</span>
+                            ${qtyTag ? `<span class="bg-emerald-100 text-emerald-800 text-[11px] font-extrabold px-2 py-0.5 rounded-full">${esc(qtyTag)}</span>` : ''}
+                            ${entry.isOneTime ? `<span class="bg-sky-100 text-sky-700 text-[10px] font-bold px-1.5 py-0.5 rounded-md">חד-פעמי</span>` : ''}
+                          </div>
+                          ${entry.note ? `<div class="text-xs text-emerald-700 font-medium mt-0.5 truncate">📝 ${esc(entry.note)}</div>` : ''}
                         </div>
-                        ${entry.note ? `<div class="text-xs text-emerald-700 font-medium mt-0.5 truncate">📝 ${esc(entry.note)}</div>` : ''}
-                        ${cheapest && !entry.isChecked ? `<div class="text-[10px] text-slate-500 mt-0.5">הכי זול: <b class="text-emerald-700">${esc(cheapest.storeName)} ₪${cheapest.price.toFixed(2)}${cheapest.perKg ? '/ק"ג' : ''}</b></div>` : ''}
-                      </div>
-                    </button>
-                    <button onclick="openQtyNoteModal('${entry.id}')" title="ערוך כמות/הערה" class="shrink-0 w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-sm">✎</button>
+                      </button>
+                      ${cheapest && !entry.isChecked ? `
+                        <button type="button" onclick="openItemPriceCompareModal('${entry.masterItemId}')" class="mt-1 mr-9 inline-flex items-center gap-1 text-[10px] text-slate-600 bg-slate-100/90 hover:bg-emerald-50 hover:text-emerald-800 px-2 py-0.5 rounded-lg transition max-w-full">
+                          <span class="truncate">הכי זול: <b class="text-emerald-700">${esc(cheapest.storeName)} ₪${cheapest.price.toFixed(2)}${cheapestExtra}</b></span>
+                          <span class="text-slate-400 shrink-0">▾</span>
+                        </button>` : ''}
+                    </div>
+                    <button type="button" onclick="openQtyNoteModal('${entry.id}')" title="ערוך כמות/הערה" class="shrink-0 w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-sm">✎</button>
                   </div>`;
               }).join('')}
             </div>
@@ -1645,11 +1810,20 @@
           quantity: 1, note: '', isChecked: false, isOneTime: false,
           updatedBy: state.nickname, updatedByEmail: state.user?.email || '', updatedAt: Date.now()
         };
+        // איפוס אוטומטי של שורת החיפוש אחרי בחירת מוצר
+        const searchInp = document.getElementById('build-search');
+        const hadSearchQuery = !!(searchInp && searchInp.value.trim());
+        if (hadSearchQuery) {
+          searchInp.value = '';
+          document.getElementById('build-search-clear')?.classList.add('hidden');
+        }
+
         recordMasterItemUsage(m);
         if (state.mode === 'firebase') {
           await setDoc(doc(db, 'activeList', id), payload);
           // עדכון תדירות שימוש במאגר ברקע ללא עיכוב הממשק
           persistCatalog().catch(() => {});
+          if (hadSearchQuery && state.activeTab === 'build') renderBuildTab();
         } else {
           state.activeList.push(payload);
           saveDemoState();
@@ -1690,26 +1864,20 @@
       const freqMap = new Map();
       state.masterItems.forEach(m => freqMap.set(m.id, getItemFrequencyScore(m)));
 
-      // אזור הוספה מהירה (מוצרים נפוצים בלחיצה אחת, מוצג כשאין חיפוש פעיל)
+      // אזור הוספה מהירה: מציג רק מוצרים נפוצים שעדיין לא ברשימה (נעלמים מיד לאחר הוספה)
       if (!q && quickBox && quickChips) {
         const frequentItems = state.masterItems
-          .filter(m => (freqMap.get(m.id) || 0) > 0)
+          .filter(m => (freqMap.get(m.id) || 0) > 0 && !activeMap.has(m.id))
           .sort((a, b) => (freqMap.get(b.id) - freqMap.get(a.id)) || ((b.lastUsedAt || 0) - (a.lastUsedAt || 0)))
           .slice(0, 10);
 
         if (frequentItems.length) {
           quickBox.classList.remove('hidden');
-          quickChips.innerHTML = frequentItems.map(item => {
-            const inList = activeMap.has(item.id);
-            const cls = inList
-              ? 'bg-emerald-600 text-white border-emerald-600'
-              : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-200';
-            return `
-              <button type="button" onclick="toggleMasterItem('${item.id}', ${!inList})" class="px-2.5 py-1.5 rounded-xl border text-xs font-bold transition active:scale-95 flex items-center gap-1 ${cls}">
-                <span>${inList ? '✓' : '+'}</span>
+          quickChips.innerHTML = frequentItems.map(item => `
+              <button type="button" onclick="toggleMasterItem('${item.id}', true)" class="px-2.5 py-1.5 rounded-xl border text-xs font-bold transition active:scale-95 flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-200">
+                <span>+</span>
                 <span>${esc(item.name)}</span>
-              </button>`;
-          }).join('');
+              </button>`).join('');
         } else {
           quickBox.classList.add('hidden');
         }
@@ -1932,15 +2100,68 @@
     window.openEditMasterItemModal = (masterId) => {
       const m = state.masterItems.find(x => x.id === masterId);
       if (!m) return;
+      const variants = Array.isArray(m.variants) ? m.variants : [];
+      const variantsListHtml = variants.length
+        ? variants.map(v => `
+            <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs gap-2">
+              <div class="min-w-0">
+                <span class="font-extrabold text-slate-800">${esc(v.label)}</span>
+                <span class="text-[11px] text-slate-500 mr-1">(יחס: ${Number(v.factor) || 1})</span>
+              </div>
+              <button type="button" onclick="deleteMasterVariant('${m.id}', '${v.id}')" class="text-rose-600 hover:bg-rose-50 font-bold px-2 py-0.5 rounded-lg shrink-0">מחק</button>
+            </div>`).join('')
+        : `<div class="text-[11px] text-slate-400">אין סוגים/גדלים מוגדרים (השוואה רגילה ליחידה).</div>`;
+
       window.openModal('עריכת מוצר קבוע', `
-        <div class="space-y-3">
-          <input type="text" id="em-name" value="${esc(m.name)}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
-          <div class="flex gap-2">
-            <button onclick="saveEditMaster('${m.id}')" class="flex-1 bg-emerald-600 text-white font-extrabold text-sm py-2.5 rounded-xl">שמור שינוי</button>
-            <button onclick="deleteMaster('${m.id}')" class="bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs px-4 py-2.5 rounded-xl">מחק</button>
+        <div class="space-y-4">
+          <div class="space-y-2.5">
+            <input type="text" id="em-name" value="${esc(m.name)}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold">
+            <div class="flex gap-2">
+              <button onclick="saveEditMaster('${m.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm py-2.5 rounded-xl transition">שמור שם</button>
+              <button onclick="deleteMaster('${m.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs px-4 py-2.5 rounded-xl transition">מחק מוצר</button>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-100 pt-3.5 space-y-2.5">
+            <div>
+              <div class="text-xs font-extrabold text-emerald-800">סוגים / גדלים להשוואת מחירים (מאחורי הקלעים)</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">לא צריך לבחור גודל בבניית הרשימה — משמש לשיוך קבלות ונרמול מחיר ליחידה (למשל חלב 1 ל' / 1.5 ל' / 2 ל').</p>
+            </div>
+            <div class="space-y-1.5">${variantsListHtml}</div>
+            <div class="flex gap-1.5 pt-1">
+              <input type="text" id="mv-label" placeholder="שם (למשל: 2 ליטר)" class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs">
+              <input type="number" step="0.05" min="0.05" id="mv-factor" value="1" placeholder="יחס" dir="ltr" title="יחס ליחידת בסיס (למשל 2 עבור 2 ליטר)" class="w-16 shrink-0 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-bold text-center">
+              <button type="button" onclick="addMasterVariant('${m.id}')" class="shrink-0 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3 py-2 rounded-xl transition">+ הוסף</button>
+            </div>
           </div>
         </div>
       `);
+    };
+
+    window.addMasterVariant = async (masterId) => {
+      const m = state.masterItems.find(x => x.id === masterId);
+      if (!m) return;
+      const label = (document.getElementById('mv-label')?.value || '').trim();
+      const factor = parseFloat(String(document.getElementById('mv-factor')?.value || '1').replace(',', '.'));
+      if (!label) return showToast('נא להזין שם סוג/גודל (למשל 2 ליטר)', 'error');
+      if (!(factor > 0)) return showToast('נא להזין יחס חיובי (למשל 1, 1.5 או 2)', 'error');
+      m.variants = Array.isArray(m.variants) ? m.variants : [];
+      if (m.variants.some(v => normName(v.label) === normName(label))) {
+        return showToast(`הסוג "${label}" כבר קיים תחת ${m.name}`, 'alert');
+      }
+      m.variants.push({ id: uid('var'), label, factor, aliases: [] });
+      await persistCatalog();
+      window.openEditMasterItemModal(masterId);
+      showToast(`נוסף סוג "${label}" ל${m.name}`);
+    };
+
+    window.deleteMasterVariant = async (masterId, variantId) => {
+      const m = state.masterItems.find(x => x.id === masterId);
+      if (!m || !Array.isArray(m.variants)) return;
+      m.variants = m.variants.filter(v => v.id !== variantId);
+      await persistCatalog();
+      window.openEditMasterItemModal(masterId);
+      showToast('הסוג הוסר');
     };
 
     window.saveEditMaster = async (id) => {
@@ -2596,16 +2817,70 @@
       return (2 * shared) / (ba.size + bb.size);
     }
 
-    function autoMatchMaster(rawName) {
+    function extractSizeHintNumbers(str) {
+      const s = String(str || '').toLowerCase().replace(/["'״׳]/g, '');
+      const nums = [];
+      const re = /(\d+(?:\.\d+)?)\s*(ליטר|ל|מל|קג|גרם|גר|ג|יח|יחידות|שישיה|שישייה|מארז)?/g;
+      let m;
+      while ((m = re.exec(s)) !== null) {
+        nums.push({ val: parseFloat(m[1]), unit: m[2] || '' });
+      }
+      return nums;
+    }
+
+    function autoMatchVariantForMaster(m, rawName) {
+      const variants = Array.isArray(m?.variants) ? m.variants : [];
+      if (!variants.length) return '';
       const clean = (rawName || '').trim().toLowerCase();
       if (!clean) return '';
+
+      // 1. התאמה מדויקת לכינוי שמור של סוג
+      for (const v of variants) {
+        if ((v.aliases || []).some(a => a.toLowerCase() === clean)) return v.id;
+      }
+      // 2. התאמת הכלה של תווית הסוג בתוך שורת הקבלה
+      const cleanNoQuotes = clean.replace(/["'״׳]/g, '');
+      for (const v of variants) {
+        const lbl = normName(v.label).replace(/["'״׳]/g, '');
+        if (lbl.length >= 2 && cleanNoQuotes.includes(lbl)) return v.id;
+      }
+      // 3. התאמת מספר ומידה (למשל "2ל" / "2 ל'" -> "2 ליטר")
+      const rawHints = extractSizeHintNumbers(clean);
+      if (rawHints.length) {
+        for (const v of variants) {
+          const vHints = extractSizeHintNumbers(v.label);
+          for (const vh of vHints) {
+            if (rawHints.some(rh => Math.abs(rh.val - vh.val) < 0.001 && (!vh.unit || !rh.unit || rh.unit[0] === vh.unit[0]))) {
+              return v.id;
+            }
+          }
+        }
+      }
+      return '';
+    }
+
+    function autoMatchMasterAndVariant(rawName) {
+      const clean = (rawName || '').trim().toLowerCase();
+      if (!clean) return { masterItemId: '', variantId: '' };
+
+      // בדיקה קודם מול כינויי סוגים (Aliases) שמורים
       for (const m of state.masterItems) {
-        if ((m.aliases || []).some(a => a.toLowerCase() === clean)) return m.id;
+        for (const v of (m.variants || [])) {
+          if ((v.aliases || []).some(a => a.toLowerCase() === clean)) {
+            return { masterItemId: m.id, variantId: v.id };
+          }
+        }
       }
       for (const m of state.masterItems) {
-        if (m.name.toLowerCase() === clean) return m.id;
+        if ((m.aliases || []).some(a => a.toLowerCase() === clean)) {
+          return { masterItemId: m.id, variantId: autoMatchVariantForMaster(m, rawName) };
+        }
       }
-      // התאמת הכלה (מילים מלאות או שם מוצר שלם בתוך שורת הקבלה)
+      for (const m of state.masterItems) {
+        if (m.name.toLowerCase() === clean) {
+          return { masterItemId: m.id, variantId: autoMatchVariantForMaster(m, rawName) };
+        }
+      }
       let bestMatch = null;
       for (const m of state.masterItems) {
         const mn = m.name.toLowerCase();
@@ -2613,7 +2888,10 @@
           if (!bestMatch || mn.length > bestMatch.name.length) bestMatch = m;
         }
       }
-      return bestMatch ? bestMatch.id : '';
+      if (bestMatch) {
+        return { masterItemId: bestMatch.id, variantId: autoMatchVariantForMaster(bestMatch, rawName) };
+      }
+      return { masterItemId: '', variantId: '' };
     }
 
     function getClosestMasterItems(rawName, selectedId = '', categoryHint = '', limit = 6) {
@@ -2672,24 +2950,26 @@
         const price = Math.round((Number(r.price) || 0) * 100) / 100;
         const perKg = Boolean(r.perKg);
         const categoryHint = String(r.categoryHint || '').trim();
-        const masterItemId = autoMatchMaster(rawName);
+        const { masterItemId, variantId } = autoMatchMasterAndVariant(rawName);
 
         let prevPrice = null;
         if (masterItemId && storeId) {
-          const latestRec = getLatestRecordForStore(masterItemId, storeId);
+          const latestRec = getLatestVariantRecordForStore(masterItemId, variantId, storeId);
           if (latestRec) {
             const oldPrice = Number(latestRec.price);
             const samePrice = Math.abs(oldPrice - price) < 0.005;
             const sameUnit = Boolean(latestRec.perKg) === perKg;
             if (samePrice && sameUnit) {
               const m = state.masterItems.find(x => x.id === masterItemId);
+              const vObj = findVariantOnMaster(m, variantId);
               skipped.push({
                 id: uid('sk'),
                 rawName,
-                itemName: m?.name || rawName,
+                itemName: vObj ? `${m?.name || rawName} (${vObj.label})` : (m?.name || rawName),
                 price,
                 perKg,
                 masterItemId,
+                variantId,
                 categoryHint
               });
               return;
@@ -2705,6 +2985,7 @@
           perKg,
           categoryHint,
           masterItemId,
+          variantId,
           prevPrice,
           showAllOptions: false
         });
@@ -2967,10 +3248,10 @@
     window.handleScanStoreChanged = () => {
       const storeId = document.getElementById('scan-store-select')?.value || '';
       if (!state.draftRows.length && !state.skippedUnchangedRows.length) return;
-      // חישוב מחדש של מחירים קודמים מול הסופר החדש שנבחר
+      // חישוב מחדש של מחירים קודמים מול הסופר החדש שנבחר (כולל התאמת סוג/גודל)
       state.draftRows.forEach(r => {
         if (r.masterItemId) {
-          const rec = getLatestRecordForStore(r.masterItemId, storeId);
+          const rec = getLatestVariantRecordForStore(r.masterItemId, r.variantId || '', storeId);
           r.prevPrice = rec ? Number(rec.price) : null;
         } else {
           r.prevPrice = null;
@@ -3022,6 +3303,7 @@
         perKg: item.perKg,
         categoryHint: item.categoryHint || '',
         masterItemId: item.masterItemId,
+        variantId: item.variantId || '',
         prevPrice: item.price,
         showAllOptions: false
       });
@@ -3045,13 +3327,55 @@
     };
 
     window.addEmptyDraftRow = () => {
-      state.draftRows.push({ id: uid('dr'), rawName: '', price: 0, perKg: false, categoryHint: '', masterItemId: '', prevPrice: null, showAllOptions: true });
+      state.draftRows.push({ id: uid('dr'), rawName: '', price: 0, perKg: false, categoryHint: '', masterItemId: '', variantId: '', prevPrice: null, showAllOptions: true });
       renderDraftRows();
+    };
+
+    window.openQuickVariantModal = (draftIdx, masterId) => {
+      const m = getMasterItemById(masterId);
+      if (!m) return;
+      window.openModal(`סוג/גודל חדש עבור ${m.name}`, `
+        <div class="space-y-3">
+          <p class="text-xs text-slate-500">למשל: "2 ליטר" עם יחס 2, או "1.5 ליטר" עם יחס 1.5 — לנרמול אוטומטי בהשוואת מחירים.</p>
+          <input type="text" id="qv-label" placeholder="שם הסוג/גודל (למשל: 2 ליטר)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">יחס ליחידת בסיס (למשל 1 / 1.5 / 2)</label>
+            <input type="number" step="0.05" min="0.05" id="qv-factor" value="1" dir="ltr" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold text-left">
+          </div>
+          <button type="button" onclick="submitQuickVariant(${draftIdx}, '${m.id}')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm py-3 rounded-xl shadow-md">שמור ושייך לשורה</button>
+        </div>
+      `);
+    };
+
+    window.submitQuickVariant = async (draftIdx, masterId) => {
+      const m = getMasterItemById(masterId);
+      if (!m) return;
+      const label = (document.getElementById('qv-label')?.value || '').trim();
+      const factor = parseFloat(String(document.getElementById('qv-factor')?.value || '1').replace(',', '.'));
+      if (!label) return showToast('נא להזין שם סוג/גודל', 'error');
+      if (!(factor > 0)) return showToast('נא להזין יחס חיובי', 'error');
+      m.variants = Array.isArray(m.variants) ? m.variants : [];
+      let vObj = m.variants.find(v => normName(v.label) === normName(label));
+      if (!vObj) {
+        vObj = { id: uid('var'), label, factor, aliases: [] };
+        m.variants.push(vObj);
+        await persistCatalog();
+      }
+      if (state.draftRows[draftIdx]) {
+        state.draftRows[draftIdx].variantId = vObj.id;
+        const storeId = document.getElementById('scan-store-select')?.value || '';
+        const rec = getLatestVariantRecordForStore(masterId, vObj.id, storeId);
+        state.draftRows[draftIdx].prevPrice = rec ? Number(rec.price) : null;
+      }
+      window.closeModal();
+      renderDraftRows();
+      showToast(`הסוג "${label}" נשמר ושויך`);
     };
 
     window.updateDraftRow = (idx, k, v) => {
       const row = state.draftRows[idx];
       if (!row) return;
+      const storeId = document.getElementById('scan-store-select')?.value || '';
       if (k === 'masterItemId') {
         if (v === '__SHOW_ALL__') {
           row.showAllOptions = true;
@@ -3059,8 +3383,21 @@
           return;
         }
         row.masterItemId = v;
-        const storeId = document.getElementById('scan-store-select')?.value || '';
-        const rec = v ? getLatestRecordForStore(v, storeId) : null;
+        const m = getMasterItemById(v);
+        row.variantId = m ? autoMatchVariantForMaster(m, row.rawName) : '';
+        const rec = v ? getLatestVariantRecordForStore(v, row.variantId, storeId) : null;
+        row.prevPrice = rec ? Number(rec.price) : null;
+        renderDraftRows();
+        return;
+      }
+      if (k === 'variantId') {
+        if (v === '__ADD_VARIANT__') {
+          renderDraftRows();
+          window.openQuickVariantModal(idx, row.masterItemId);
+          return;
+        }
+        row.variantId = v;
+        const rec = row.masterItemId ? getLatestVariantRecordForStore(row.masterItemId, v, storeId) : null;
         row.prevPrice = rec ? Number(rec.price) : null;
         renderDraftRows();
         return;
@@ -3216,6 +3553,20 @@
             <select onchange="updateDraftRow(${i},'masterItemId',this.value)" class="w-full bg-white border ${r.masterItemId ? 'border-emerald-300 text-emerald-900' : 'border-amber-300 text-amber-900'} rounded-lg px-2.5 py-1.5 text-xs font-bold">
               ${optionsHtml}
             </select>
+            ${(() => {
+              if (!r.masterItemId) return '';
+              const mObj = getMasterItemById(r.masterItemId);
+              const vars = Array.isArray(mObj?.variants) ? mObj.variants : [];
+              if (!vars.length) {
+                return `<div class="flex justify-end"><button type="button" onclick="openQuickVariantModal(${i}, '${r.masterItemId}')" class="text-[10px] font-bold text-slate-400 hover:text-emerald-700">+ הגדר סוג/גודל</button></div>`;
+              }
+              return `
+                <select onchange="updateDraftRow(${i},'variantId',this.value)" class="w-full bg-white border border-slate-200 text-slate-700 rounded-lg px-2.5 py-1 text-[11px] font-bold">
+                  <option value="">גודל/סוג: רגיל (ללא סוג)</option>
+                  ${vars.map(v => `<option value="${v.id}" ${v.id === (r.variantId || '') ? 'selected' : ''}>${esc(v.label)} (יחס ${Number(v.factor) || 1})</option>`).join('')}
+                  <option value="__ADD_VARIANT__">+ הוסף סוג/גודל חדש...</option>
+                </select>`;
+            })()}
           </div>
         `;
       }).join('');
@@ -3234,9 +3585,13 @@
 
       valid.forEach(r => {
         const m = state.masterItems.find(x => x.id === r.masterItemId);
+        const vObj = findVariantOnMaster(m, r.variantId || '');
         const id = uid('ph');
         const rec = {
           id, masterItemId: r.masterItemId, itemName: m?.name || r.rawName,
+          variantId: vObj ? vObj.id : '',
+          variantLabel: vObj ? vObj.label : '',
+          unitFactor: vObj && Number(vObj.factor) > 0 ? Number(vObj.factor) : 1,
           storeId, storeName, price: Number(r.price), perKg: Boolean(r.perKg), date,
           rawReceiptName: r.rawName.trim(), createdAt: Date.now()
         };
@@ -3246,10 +3601,19 @@
           state.priceHistory.unshift(rec);
         }
         if (m && r.rawName.trim()) {
-          m.aliases = m.aliases || [];
-          if (!m.aliases.some(a => a.toLowerCase() === r.rawName.trim().toLowerCase())) {
-            m.aliases.push(r.rawName.trim());
-            catalogChanged = true;
+          const cleanRaw = r.rawName.trim();
+          if (vObj) {
+            vObj.aliases = Array.isArray(vObj.aliases) ? vObj.aliases : [];
+            if (!vObj.aliases.some(a => a.toLowerCase() === cleanRaw.toLowerCase())) {
+              vObj.aliases.push(cleanRaw);
+              catalogChanged = true;
+            }
+          } else {
+            m.aliases = m.aliases || [];
+            if (!m.aliases.some(a => a.toLowerCase() === cleanRaw.toLowerCase())) {
+              m.aliases.push(cleanRaw);
+              catalogChanged = true;
+            }
           }
         }
       });
@@ -3271,14 +3635,33 @@
       showToast(`נשמרו ${valid.length} מחירים ל"${storeName}" והכינויים נלמדו!`);
     };
 
+    window.updateManualPriceVariantSelect = () => {
+      const itemId = document.getElementById('mp-item')?.value || '';
+      const wrap = document.getElementById('mp-variant-wrap');
+      const sel = document.getElementById('mp-variant');
+      if (!wrap || !sel) return;
+      const vars = getMasterItemVariants(itemId);
+      if (!vars.length) {
+        wrap.classList.add('hidden');
+        sel.innerHTML = '<option value="">רגיל</option>';
+        return;
+      }
+      wrap.classList.remove('hidden');
+      sel.innerHTML = `<option value="">גודל/סוג: רגיל</option>` +
+        vars.map(v => `<option value="${v.id}">${esc(v.label)} (יחס ${Number(v.factor) || 1})</option>`).join('');
+    };
+
     window.openManualPriceModal = () => {
       const sortedMaster = [...state.masterItems].sort((a, b) => a.name.localeCompare(b.name, 'he'));
       const today = new Date().toISOString().split('T')[0];
       window.openModal('הוספת מחיר ידנית', `
         <div class="space-y-3">
-          <select id="mp-item" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
+          <select id="mp-item" onchange="updateManualPriceVariantSelect()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
             ${sortedMaster.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}
           </select>
+          <div id="mp-variant-wrap" class="hidden">
+            <select id="mp-variant" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold"></select>
+          </div>
           <div class="grid grid-cols-2 gap-2">
             <select id="mp-store" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold">
               ${state.stores.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}
@@ -3292,10 +3675,12 @@
           <button onclick="submitManualPrice()" class="w-full bg-emerald-600 text-white font-extrabold text-sm py-3 rounded-xl">שמור מחיר</button>
         </div>
       `);
+      window.updateManualPriceVariantSelect();
     };
 
     window.submitManualPrice = async () => {
       const masterItemId = document.getElementById('mp-item').value;
+      const variantId = document.getElementById('mp-variant')?.value || '';
       const storeId = document.getElementById('mp-store').value;
       const price = parseFloat(document.getElementById('mp-price').value);
       const perKg = !!document.getElementById('mp-perkg')?.checked;
@@ -3303,10 +3688,15 @@
       if (!(price > 0)) return showToast('נא להזין מחיר תקין', 'error');
 
       const m = state.masterItems.find(x => x.id === masterItemId);
+      const vObj = findVariantOnMaster(m, variantId);
       const s = state.stores.find(x => x.id === storeId);
       const id = uid('ph');
       const rec = {
-        id, masterItemId, itemName: m?.name || '', storeId, storeName: s?.name || '',
+        id, masterItemId, itemName: m?.name || '',
+        variantId: vObj ? vObj.id : '',
+        variantLabel: vObj ? vObj.label : '',
+        unitFactor: vObj && Number(vObj.factor) > 0 ? Number(vObj.factor) : 1,
+        storeId, storeName: s?.name || '',
         price, perKg, date, rawReceiptName: 'הזנה ידנית', createdAt: Date.now()
       };
       if (state.mode === 'firebase') {
@@ -3347,7 +3737,7 @@
       box.innerHTML = list.slice(0, 40).map(p => `
         <div class="flex items-center justify-between bg-slate-50 border border-slate-100 rounded-xl px-3 py-2 text-xs gap-2">
           <div class="min-w-0">
-            <div class="font-bold text-slate-800 truncate">${esc(p.itemName || p.rawReceiptName)}</div>
+            <div class="font-bold text-slate-800 truncate">${esc(p.itemName || p.rawReceiptName)}${p.variantLabel ? ` <span class="text-[10px] font-bold text-emerald-700">• ${esc(p.variantLabel)}</span>` : ''}</div>
             <div class="text-[10px] text-slate-500">${esc(p.storeName)} • ${esc(p.date)}</div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
@@ -3399,6 +3789,84 @@
         }
       });
     }
+
+    window.toggleKeyMask = (inputId, btn) => {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      const isMasked = inp.classList.toggle('masked-secret');
+      if (btn) btn.textContent = isMasked ? '👁️' : '🙈';
+    };
+
+    // בדיקה זמנית (תוסר ב-v1.5): מאמתת קריאה וכתיבה ל-meta/catalog בלי לדרוס נתונים
+    window.testCatalogReadWrite = async () => {
+      const btn = document.getElementById('btn-test-catalog-rw');
+      const box = document.getElementById('catalog-check-result');
+      if (!box) return;
+
+      const showRes = (ok, lines) => {
+        box.className = ok
+          ? 'text-xs rounded-xl p-2.5 border leading-relaxed space-y-1 bg-emerald-50 border-emerald-200 text-emerald-900'
+          : 'text-xs rounded-xl p-2.5 border leading-relaxed space-y-1 bg-rose-50 border-rose-200 text-rose-900';
+        box.innerHTML = lines.map(l => `<div>${l}</div>`).join('');
+        box.classList.remove('hidden');
+      };
+
+      if (state.mode !== 'firebase' || !state.user) {
+        return showRes(false, ['❌ יש להתחבר עם Google מול Firebase כדי לבדוק את <span dir="ltr" class="font-mono">meta/catalog</span>.']);
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'בודק קריאה וכתיבה...';
+      }
+
+      const catalogRef = doc(db, 'meta', 'catalog');
+      const lines = [
+        `פרויקט: <b dir="ltr" class="font-mono">${esc(firebaseConfig.projectId)}</b>`,
+        `משתמש: <b dir="ltr">${esc(state.user.email || '')}</b>`
+      ];
+
+      try {
+        const snap = await getDoc(catalogRef);
+        if (!snap.exists()) {
+          lines.push('⚠️ המסמך <span dir="ltr" class="font-mono">meta/catalog</span> לא קיים עדיין.');
+          return showRes(false, lines);
+        }
+        const d = snap.data() || {};
+        lines.push(`✅ קריאה תקינה (${(d.categories || []).length} קטגוריות, ${(d.masterItems || []).length} מוצרים)`);
+
+        const checkStamp = Date.now();
+        await updateDoc(catalogRef, {
+          lastCatalogWriteCheck: {
+            at: checkStamp,
+            by: state.user.email || state.nickname,
+            app: `shopping-list-${APP_VERSION}`
+          }
+        });
+
+        const verifySnap = await getDoc(catalogRef);
+        const savedAt = verifySnap.data()?.lastCatalogWriteCheck?.at;
+        if (savedAt === checkStamp) {
+          lines.push('✅ כתיבה תקינה ואומתה בקריאה חוזרת! <span dir="ltr" class="font-mono">meta/catalog</span> פתוח לכתיבה.');
+          showRes(true, lines);
+        } else {
+          lines.push('⚠️ הכתיבה עברה אך הקריאה החוזרת החזירה חותמת שונה.');
+          showRes(false, lines);
+        }
+      } catch (err) {
+        const code = err?.code || 'unknown';
+        lines.push(`❌ שגיאה (<span dir="ltr" class="font-mono">${esc(code)}</span>): ${esc(err?.message || 'שגיאה לא ידועה')}`);
+        if (code === 'permission-denied') {
+          lines.push('👉 יש לבדוק ב-Firebase Console ← Firestore Rules שיש <span dir="ltr" class="font-mono">allow read, write</span> על <span dir="ltr" class="font-mono">meta/catalog</span>.');
+        }
+        showRes(false, lines);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '🔍 בדוק קריאה וכתיבה ב-meta/catalog';
+        }
+      }
+    };
 
     window.assignMyEmail = (who) => {
       const email = state.user?.email || '';
