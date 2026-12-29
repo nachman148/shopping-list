@@ -294,6 +294,28 @@
            לשונית 3: סריקת קבלות ומחירים
            ===================================================================== -->
       <section id="tab-scan" class="tab-view hidden space-y-3">
+        <!-- כרטיס משיכת מחירים ידנית מ-SmartCart (בית שמש) -->
+        <div class="bg-gradient-to-br from-sky-50 via-white to-emerald-50/70 rounded-2xl p-3.5 shadow-sm border border-emerald-200/90 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+              <span>🌐</span> מחירי בית שמש (SmartCart)
+            </h2>
+            <span id="sc-linked-badge" class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0">0 ברקודים</span>
+          </div>
+          <p id="sc-status-text" class="text-[11px] text-slate-600 leading-relaxed">
+            משיכה ידנית של מחירי הסופרים בבית שמש לפי הברקודים ששויכו אצלכם (אושר עד, יש חסד, KT, שפע ברכה).
+          </p>
+          <div id="sc-progress-bar" class="hidden bg-white/90 border border-emerald-200 rounded-xl px-3 py-2 text-xs font-bold text-emerald-800"></div>
+          <div class="flex gap-2">
+            <button type="button" id="btn-sc-sync" onclick="syncSmartCartPrices()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs font-extrabold py-2.5 px-3 rounded-xl shadow-sm transition">
+              🔄 משוך מחירים עכשיו
+            </button>
+            <button type="button" onclick="openSmartCartBulkLinkModal()" class="bg-white hover:bg-emerald-50 active:scale-[0.99] text-emerald-800 border border-emerald-300 text-xs font-extrabold py-2.5 px-3 rounded-xl shadow-sm transition shrink-0">
+              🔗 שייך ברקודים
+            </button>
+          </div>
+        </div>
+
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
           <div>
             <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
@@ -512,21 +534,6 @@
           </div>
         </div>
 
-        <!-- כרטיס בדיקה זמני ל-meta/catalog (יוסר ב-v1.5) -->
-        <div class="bg-sky-50/70 rounded-2xl p-3.5 shadow-sm border border-sky-200 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-extrabold text-sky-900">🧪 בדיקת גישה זמנית: <span dir="ltr" class="font-mono">meta/catalog</span></span>
-            <span class="bg-sky-100 text-sky-800 text-[10px] font-bold px-2 py-0.5 rounded-full">יוסר ב-v1.5</span>
-          </div>
-          <p class="text-[11px] text-sky-800/80 leading-relaxed">
-            בודק קריאה וכתיבה בטוחה ל-<span dir="ltr" class="font-mono">meta/catalog</span> (בלי לשנות מוצרים קיימים) כדי לוודא שהמסמך פתוח לכתיבה לשתי האפליקציות.
-          </p>
-          <button type="button" id="btn-test-catalog-rw" onclick="testCatalogReadWrite()" class="w-full bg-sky-600 hover:bg-sky-700 active:scale-[0.99] text-white text-xs font-extrabold py-2.5 px-3 rounded-xl shadow-sm transition">
-            🔍 בדוק קריאה וכתיבה ב-meta/catalog
-          </button>
-          <div id="catalog-check-result" class="hidden text-xs rounded-xl p-2.5 border leading-relaxed space-y-1"></div>
-        </div>
-
         <!-- תווית גרסה גלויה -->
         <div class="pt-3 pb-1 text-center text-[11px] font-semibold text-slate-400">
           הקניות שלנו • <span id="app-version-label"></span>
@@ -583,7 +590,12 @@
       doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const APP_VERSION = 'v1.4';
+    const APP_VERSION = 'v1.5';
+    const SMARTCART_DEFAULT_BASE_URL = 'https://a0527182632-byte.github.io/expert-potato/data/city-11/';
+    const SMARTCART_ROOT_DATA_URL = 'https://a0527182632-byte.github.io/expert-potato/data/';
+    const SMARTCART_TARGET_CITY = 'בית שמש';
+    const SMARTCART_URL_STORAGE = 'nr_shopping_smartcart_url_v1';
+    const SMARTCART_LAST_SYNC_STORAGE = 'nr_shopping_smartcart_sync_v1';
     const PRIMARY_GEMINI_MODEL = 'gemini-3.5-flash';
     const FALLBACK_GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest'];
     const OCR_FIRST_BYTE_TIMEOUT_MS = 20000;  // אם אין שום תגובה ראשונית תוך 20 שנ' -> מעבר מהיר לגיבוי
@@ -1372,10 +1384,11 @@
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="font-extrabold text-sm text-slate-900">${isBest ? '🏆 ' : ''}${esc(e.storeName)}</span>
                     ${e.variantLabel ? `<span class="bg-white border border-slate-200 text-slate-700 text-[10px] font-bold px-2 py-0.5 rounded-full">${esc(e.variantLabel)}</span>` : ''}
+                    ${e.promoNote ? `<span class="bg-sky-100 text-sky-800 text-[10px] font-extrabold px-1.5 py-0.5 rounded-md">🏷️ ${esc(e.promoNote)}</span>` : ''}
                     ${oldPrice ? `<span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-1.5 py-0.5 rounded-md">מחיר ישן</span>` : ''}
                   </div>
                   <div class="text-[11px] text-slate-500 mt-0.5">
-                    ${dateDisp ? `עודכן ${esc(dateDisp)}` : 'ללא תאריך'}${hasFactor ? ` • מנורמל: ₪${e.normalizedPrice.toFixed(2)} ליח'` : ''}
+                    ${dateDisp ? `עודכן ${esc(dateDisp)}` : 'ללא תאריך'}${e.source === 'smartcart' ? ' • SmartCart' : ''}${hasFactor ? ` • מנורמל: ₪${e.normalizedPrice.toFixed(2)} ליח'` : ''}
                   </div>
                 </div>
                 <div class="text-left shrink-0">
@@ -1397,7 +1410,7 @@
           ${missingHtml}
           <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
             <button type="button" onclick="openEditMasterItemModal('${m.id}')" class="text-xs font-bold text-emerald-700 hover:underline">
-              ⚙️ נהל סוגים/גדלים למוצר
+              ⚙️ נהל מותגים / גדלים / ברקודים
             </button>
             <button type="button" onclick="closeModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-4 py-2 rounded-xl">
               סגור
@@ -1970,9 +1983,27 @@
             <label class="block text-xs font-bold text-slate-700 mb-1.5">הערה קצרה</label>
             <input type="text" id="qn-note" value="${esc(entry.note || '')}" placeholder="למשל: 2 שמיניות וניל" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
           </div>
-          <button onclick="saveQtyNote('${entry.id}')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm py-3 rounded-xl shadow-md">שמור</button>
+          <button onclick="saveQtyNote('${entry.id}')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm py-3 rounded-xl shadow-md transition">שמור</button>
+          <button type="button" onclick="deleteActiveItem('${entry.id}')" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-extrabold text-xs py-2.5 rounded-xl transition">
+            🗑️ הסר מהרשימה (ללא קנייה)
+          </button>
         </div>
       `);
+    };
+
+    window.deleteActiveItem = async (activeId) => {
+      const entry = state.activeList.find(a => a.id === activeId);
+      if (!entry) return;
+      const itemName = entry.name || entry.customName || 'הפריט';
+      if (state.mode === 'firebase') {
+        await deleteDoc(doc(db, 'activeList', activeId));
+      } else {
+        state.activeList = state.activeList.filter(a => a.id !== activeId);
+        saveDemoState();
+        renderCurrentTab();
+      }
+      window.closeModal();
+      showToast(`"${itemName}" הוסר מהרשימה`, 'info');
     };
 
     window.stepQty = (d) => {
@@ -2105,12 +2136,15 @@
         ? variants.map(v => `
             <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs gap-2">
               <div class="min-w-0">
-                <span class="font-extrabold text-slate-800">${esc(v.label)}</span>
-                <span class="text-[11px] text-slate-500 mr-1">(יחס: ${Number(v.factor) || 1})</span>
+                <div class="font-extrabold text-slate-800 truncate">${esc(v.label)}</div>
+                <div class="flex items-center gap-1.5 flex-wrap text-[10px] text-slate-500 mt-0.5">
+                  <span>יחס: ${Number(v.factor) || 1}</span>
+                  ${v.barcode ? `<span dir="ltr" class="bg-emerald-50 border border-emerald-200 text-emerald-800 font-mono font-bold px-1.5 py-0.5 rounded-md">🏷️ ${esc(v.barcode)}</span>` : '<span class="text-slate-400">ללא ברקוד</span>'}
+                </div>
               </div>
-              <button type="button" onclick="deleteMasterVariant('${m.id}', '${v.id}')" class="text-rose-600 hover:bg-rose-50 font-bold px-2 py-0.5 rounded-lg shrink-0">מחק</button>
+              <button type="button" onclick="deleteMasterVariant('${m.id}', '${v.id}')" class="text-rose-600 hover:bg-rose-50 font-bold px-2 py-1 rounded-lg shrink-0">מחק</button>
             </div>`).join('')
-        : `<div class="text-[11px] text-slate-400">אין סוגים/גדלים מוגדרים (השוואה רגילה ליחידה).</div>`;
+        : `<div class="text-[11px] text-slate-400">אין עדיין מותגים/גדלים או ברקודים משויכים.</div>`;
 
       window.openModal('עריכת מוצר קבוע', `
         <div class="space-y-4">
@@ -2124,14 +2158,23 @@
 
           <div class="border-t border-slate-100 pt-3.5 space-y-2.5">
             <div>
-              <div class="text-xs font-extrabold text-emerald-800">סוגים / גדלים להשוואת מחירים (מאחורי הקלעים)</div>
-              <p class="text-[11px] text-slate-500 mt-0.5">לא צריך לבחור גודל בבניית הרשימה — משמש לשיוך קבלות ונרמול מחיר ליחידה (למשל חלב 1 ל' / 1.5 ל' / 2 ל').</p>
+              <div class="text-xs font-extrabold text-emerald-800">מותגים, גדלים וברקודים (מאחורי הקלעים)</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">אפשר לשייך כמה חברות וגדלים תחת אותו מוצר (למשל תנובה 1 ל', טרה 1 ל', תנובה 2 ל') — ישמש גם לקבלות וגם למשיכת מחירים מ-SmartCart.</p>
             </div>
-            <div class="space-y-1.5">${variantsListHtml}</div>
-            <div class="flex gap-1.5 pt-1">
-              <input type="text" id="mv-label" placeholder="שם (למשל: 2 ליטר)" class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs">
-              <input type="number" step="0.05" min="0.05" id="mv-factor" value="1" placeholder="יחס" dir="ltr" title="יחס ליחידת בסיס (למשל 2 עבור 2 ליטר)" class="w-16 shrink-0 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-bold text-center">
-              <button type="button" onclick="addMasterVariant('${m.id}')" class="shrink-0 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3 py-2 rounded-xl transition">+ הוסף</button>
+            <button type="button" onclick="openSmartCartSearchForMaster('${m.id}')" class="w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-extrabold py-2.5 px-3 rounded-xl transition">
+              🔍 חפש ושייך מותג/ברקוד מקטלוג SmartCart
+            </button>
+            <div class="space-y-1.5 max-h-48 overflow-y-auto">${variantsListHtml}</div>
+            <div class="space-y-1.5 pt-1 border-t border-slate-100">
+              <div class="text-[11px] font-bold text-slate-500">או הוספה ידנית:</div>
+              <div class="flex gap-1.5">
+                <input type="text" id="mv-label" placeholder="מותג/גודל (למשל: טרה 3% 2 ליטר)" class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs">
+                <input type="number" step="0.05" min="0.05" id="mv-factor" value="1" placeholder="יחס" dir="ltr" title="יחס ליחידת בסיס (למשל 2 עבור 2 ליטר)" class="w-16 shrink-0 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-bold text-center">
+              </div>
+              <div class="flex gap-1.5">
+                <input type="text" inputmode="numeric" id="mv-barcode" placeholder="ברקוד (אופציונלי, למשל 729000...)" dir="ltr" class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-mono">
+                <button type="button" onclick="addMasterVariant('${m.id}')" class="shrink-0 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">+ הוסף</button>
+              </div>
             </div>
           </div>
         </div>
@@ -2143,16 +2186,20 @@
       if (!m) return;
       const label = (document.getElementById('mv-label')?.value || '').trim();
       const factor = parseFloat(String(document.getElementById('mv-factor')?.value || '1').replace(',', '.'));
-      if (!label) return showToast('נא להזין שם סוג/גודל (למשל 2 ליטר)', 'error');
+      const barcode = cleanBarcodeDigits(document.getElementById('mv-barcode')?.value || '');
+      if (!label) return showToast('נא להזין שם מותג או גודל (למשל תנובה 2 ליטר)', 'error');
       if (!(factor > 0)) return showToast('נא להזין יחס חיובי (למשל 1, 1.5 או 2)', 'error');
       m.variants = Array.isArray(m.variants) ? m.variants : [];
-      if (m.variants.some(v => normName(v.label) === normName(label))) {
+      if (barcode && m.variants.some(v => v.barcode && v.barcode === barcode)) {
+        return showToast(`הברקוד ${barcode} כבר משויך למוצר זה`, 'alert');
+      }
+      if (!barcode && m.variants.some(v => normName(v.label) === normName(label))) {
         return showToast(`הסוג "${label}" כבר קיים תחת ${m.name}`, 'alert');
       }
-      m.variants.push({ id: uid('var'), label, factor, aliases: [] });
+      m.variants.push({ id: uid('var'), label, factor, barcode, aliases: [] });
       await persistCatalog();
       window.openEditMasterItemModal(masterId);
-      showToast(`נוסף סוג "${label}" ל${m.name}`);
+      showToast(`נוסף "${label}" ל${m.name}`);
     };
 
     window.deleteMasterVariant = async (masterId, variantId) => {
@@ -2439,7 +2486,8 @@
               n: { type: 'STRING' },
               p: { type: 'NUMBER' },
               k: { type: 'INTEGER' },
-              c: { type: 'INTEGER' }
+              c: { type: 'INTEGER' },
+              b: { type: 'STRING', nullable: true }
             },
             required: ['n', 'p', 'k', 'c']
           }
@@ -2478,7 +2526,7 @@
       const receiptDate = dMatch && dMatch[1] !== 'null' ? dMatch[2] : null;
 
       const items = [];
-      const itemRegex = /\{\s*"(?:n|rawName)"\s*:\s*"([\s\S]*?)"\s*,\s*"(?:p|price)"\s*:\s*(-?\d+(?:\.\d+)?)(?:\s*,\s*"(?:k|perKg)"\s*:\s*(\d+|true|false))?(?:\s*,\s*"(?:c|categoryHint)"\s*:\s*(\d+|"[^"]*"|null))?\s*\}/g;
+      const itemRegex = /\{\s*"(?:n|rawName)"\s*:\s*"([\s\S]*?)"\s*,\s*"(?:p|price)"\s*:\s*(-?\d+(?:\.\d+)?)(?:\s*,\s*"(?:k|perKg)"\s*:\s*(\d+|true|false))?(?:\s*,\s*"(?:c|categoryHint)"\s*:\s*(\d+|"[^"]*"|null))?(?:\s*,\s*"(?:b|barcode)"\s*:\s*("[^"]*"|null))?\s*\}/g;
       let m;
       while ((m = itemRegex.exec(cleaned)) !== null) {
         const name = m[1].replace(/\\"/g, '"').replace(/\\n/g, ' ').trim();
@@ -2488,8 +2536,9 @@
         if (m[4] && m[4] !== 'null') {
           cat = m[4].startsWith('"') ? m[4].slice(1, -1) : Number(m[4]);
         }
+        const barcode = (m[5] && m[5] !== 'null' && m[5].startsWith('"')) ? m[5].slice(1, -1) : null;
         if (name && price > 0) {
-          items.push({ n: name, p: price, k: perKg ? 1 : 0, c: cat });
+          items.push({ n: name, p: price, k: perKg ? 1 : 0, c: cat, b: barcode });
         }
       }
 
@@ -2528,12 +2577,12 @@
 
       // פורמט JSON קומפקטי + איסור גרשיים כפולים בתוך שמות מוצרים
       const promptText = `פענח את הקבלה הישראלית שבתמונה והחזר JSON תקני וקומפקטי בלבד במבנה:
-{"s":"שם סופר או null","d":"YYYY-MM-DD או null","i":[{"n":"שם מוצר","p":12.9,"k":0,"c":1}]}
+{"s":"שם סופר או null","d":"YYYY-MM-DD או null","i":[{"n":"שם מוצר","p":12.9,"k":0,"c":1,"b":null}]}
 
 כללים:
 - s: בחר מתוך [${knownStoresList}] אם תואם לכותרת ("קי טי יבוא ושיווק"/"קיטי מרקט"->"KT", "מרב מזון"->"אושר עד"), אחרת שם העסק הראשי.
 - d: תאריך הקנייה בפורמט YYYY-MM-DD (בישראל יום/חודש/שנה, למשל 26/12/2026 -> 2026-12-26).
-- i: מוצרים שנקנו בלבד. n=שם המוצר בקבלה (אל תשתמש בתו גרשיים כפולים " בתוך שם המוצר, השתמש בגרש בודד או השמט), p=מחיר מעוגל ל-2 ספרות, k=1 אם המחיר לק"ג אחרת 0, c=מספר קטגוריה מתוך [${indexedCatsList}] (או 0).
+- i: מוצרים שנקנו בלבד. n=שם המוצר בקבלה (אל תשתמש בתו גרשיים כפולים " בתוך שם המוצר, השתמש בגרש בודד או השמט), p=מחיר מעוגל ל-2 ספרות, k=1 אם המחיר לק"ג אחרת 0, c=מספר קטגוריה מתוך [${indexedCatsList}] (או 0), b=ברקוד מספרי (8-14 ספרות) אם מודפס ברור ליד השורה אחרת null.
 1. כמות מרובה ("3 יח' × 5.90", "6 × 12.70", "2 ב-15"): החזר ב-p מחיר ליחידה/מארז אחד בלבד. אחד שורות כפולות זהות לפריט אחד.
 2. מוצרים לפי משקל (פירות, ירקות, בשר, דגים, גבינות): החזר ב-p מחיר לק"ג אחד (או חשב סכום/משקל בק"ג) וסמן k:1.
 3. פיקדון בקבוקים: אל תחזיר שורת פיקדון נפרדת! חלק את סכום שורת הפיקדון במספר היחידות/מארזים של המשקה שמעליה והוסף ל-p של המשקה (למשל 6 מארזים × 12.70 + פיקדון 10.80 -> 14.50). התעלם מזיכוי החזרת בקבוקים.
@@ -2750,7 +2799,8 @@
           rawName: String(item?.n ?? item?.rawName ?? '').trim(),
           price: Number(item?.p ?? item?.price) || 0,
           perKg: Boolean(item?.k === 1 || item?.k === true || item?.perKg === true),
-          categoryHint
+          categoryHint,
+          barcode: cleanBarcodeDigits(item?.b ?? item?.barcode ?? '')
         };
       };
 
@@ -2859,7 +2909,17 @@
       return '';
     }
 
-    function autoMatchMasterAndVariant(rawName) {
+    function autoMatchMasterAndVariant(rawName, barcode = '') {
+      const cleanBc = cleanBarcodeDigits(barcode);
+      if (cleanBc) {
+        for (const m of state.masterItems) {
+          for (const v of (m.variants || [])) {
+            if (v.barcode && v.barcode === cleanBc) {
+              return { masterItemId: m.id, variantId: v.id };
+            }
+          }
+        }
+      }
       const clean = (rawName || '').trim().toLowerCase();
       if (!clean) return { masterItemId: '', variantId: '' };
 
@@ -2950,7 +3010,8 @@
         const price = Math.round((Number(r.price) || 0) * 100) / 100;
         const perKg = Boolean(r.perKg);
         const categoryHint = String(r.categoryHint || '').trim();
-        const { masterItemId, variantId } = autoMatchMasterAndVariant(rawName);
+        const barcode = cleanBarcodeDigits(r.barcode || '');
+        const { masterItemId, variantId } = autoMatchMasterAndVariant(rawName, barcode);
 
         let prevPrice = null;
         if (masterItemId && storeId) {
@@ -2970,6 +3031,7 @@
                 perKg,
                 masterItemId,
                 variantId,
+                barcode,
                 categoryHint
               });
               return;
@@ -2983,6 +3045,7 @@
           rawName,
           price,
           perKg,
+          barcode,
           categoryHint,
           masterItemId,
           variantId,
@@ -3549,7 +3612,10 @@
               </button>
               <button onclick="removeDraftRow(${i})" class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 font-bold text-xs shrink-0">✕</button>
             </div>
-            ${priceDiffHtml}
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div>${priceDiffHtml}</div>
+              ${r.barcode ? `<span dir="ltr" class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md">🏷️ ${esc(r.barcode)}</span>` : ''}
+            </div>
             <select onchange="updateDraftRow(${i},'masterItemId',this.value)" class="w-full bg-white border ${r.masterItemId ? 'border-emerald-300 text-emerald-900' : 'border-amber-300 text-amber-900'} rounded-lg px-2.5 py-1.5 text-xs font-bold">
               ${optionsHtml}
             </select>
@@ -3585,23 +3651,49 @@
 
       valid.forEach(r => {
         const m = state.masterItems.find(x => x.id === r.masterItemId);
-        const vObj = findVariantOnMaster(m, r.variantId || '');
+        const cleanBc = cleanBarcodeDigits(r.barcode || '');
+        const cleanRaw = (r.rawName || '').trim();
+        let vObj = findVariantOnMaster(m, r.variantId || '');
+
+        // אם זוהה ברקוד בקבלה -> משייכים אוטומטית לסוג הקיים או יוצרים סוג חדש עם הברקוד עבור SmartCart
+        if (m && cleanBc) {
+          m.variants = Array.isArray(m.variants) ? m.variants : [];
+          if (!vObj) {
+            vObj = m.variants.find(v => v.barcode === cleanBc) || null;
+            if (!vObj) {
+              vObj = {
+                id: uid('var'),
+                label: cleanRaw || m.name,
+                factor: guessFactorFromSizeText(cleanRaw),
+                barcode: cleanBc,
+                aliases: cleanRaw ? [cleanRaw] : []
+              };
+              m.variants.push(vObj);
+              catalogChanged = true;
+            }
+          } else if (!vObj.barcode) {
+            vObj.barcode = cleanBc;
+            catalogChanged = true;
+          }
+        }
+
         const id = uid('ph');
         const rec = {
           id, masterItemId: r.masterItemId, itemName: m?.name || r.rawName,
           variantId: vObj ? vObj.id : '',
           variantLabel: vObj ? vObj.label : '',
           unitFactor: vObj && Number(vObj.factor) > 0 ? Number(vObj.factor) : 1,
-          storeId, storeName, price: Number(r.price), perKg: Boolean(r.perKg), date,
-          rawReceiptName: r.rawName.trim(), createdAt: Date.now()
+          barcode: cleanBc || (vObj?.barcode || ''),
+          storeId, storeName, price: Number(r.price), perKg: Boolean(r.perKg),
+          source: 'receipt', date,
+          rawReceiptName: cleanRaw, createdAt: Date.now()
         };
         if (state.mode === 'firebase') {
           batch.set(doc(db, 'priceHistory', id), rec);
         } else {
           state.priceHistory.unshift(rec);
         }
-        if (m && r.rawName.trim()) {
-          const cleanRaw = r.rawName.trim();
+        if (m && cleanRaw) {
           if (vObj) {
             vObj.aliases = Array.isArray(vObj.aliases) ? vObj.aliases : [];
             if (!vObj.aliases.some(a => a.toLowerCase() === cleanRaw.toLowerCase())) {
@@ -3738,7 +3830,11 @@
         <div class="flex items-center justify-between bg-slate-50 border border-slate-100 rounded-xl px-3 py-2 text-xs gap-2">
           <div class="min-w-0">
             <div class="font-bold text-slate-800 truncate">${esc(p.itemName || p.rawReceiptName)}${p.variantLabel ? ` <span class="text-[10px] font-bold text-emerald-700">• ${esc(p.variantLabel)}</span>` : ''}</div>
-            <div class="text-[10px] text-slate-500">${esc(p.storeName)} • ${esc(p.date)}</div>
+            <div class="text-[10px] text-slate-500 flex items-center gap-1 flex-wrap">
+              <span>${esc(p.storeName)} • ${esc(p.date)}</span>
+              ${p.source === 'smartcart' ? '<span class="bg-sky-50 text-sky-700 border border-sky-200 px-1 rounded font-bold">SmartCart</span>' : ''}
+              ${p.promoNote ? `<span class="bg-amber-50 text-amber-800 border border-amber-200 px-1 rounded font-bold">🏷️ ${esc(p.promoNote)}</span>` : ''}
+            </div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <span class="font-extrabold text-emerald-700 text-sm">₪${Number(p.price).toFixed(2)}${p.perKg ? '<span class="text-[10px] font-bold text-slate-500">/ק"ג</span>' : ''}</span>
@@ -3759,6 +3855,7 @@
     }
 
     function renderScanTab() {
+      renderSmartCartCard();
       renderScanStoreOptions();
       const dt = document.getElementById('scan-date-input');
       if (state.draftSavedDate) {
@@ -3797,73 +3894,691 @@
       if (btn) btn.textContent = isMasked ? '👁️' : '🙈';
     };
 
-    // בדיקה זמנית (תוסר ב-v1.5): מאמתת קריאה וכתיבה ל-meta/catalog בלי לדרוס נתונים
-    window.testCatalogReadWrite = async () => {
-      const btn = document.getElementById('btn-test-catalog-rw');
-      const box = document.getElementById('catalog-check-result');
-      if (!box) return;
+    // =========================================================================
+    // 11.5 מנוע SmartCart בית שמש (משיכה ידנית, CRC32, חיפוש קטלוג ושיוך ברקודים)
+    // =========================================================================
+    const CRC32_TABLE = (() => {
+      const t = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        t[i] = c >>> 0;
+      }
+      return t;
+    })();
 
-      const showRes = (ok, lines) => {
-        box.className = ok
-          ? 'text-xs rounded-xl p-2.5 border leading-relaxed space-y-1 bg-emerald-50 border-emerald-200 text-emerald-900'
-          : 'text-xs rounded-xl p-2.5 border leading-relaxed space-y-1 bg-rose-50 border-rose-200 text-rose-900';
-        box.innerHTML = lines.map(l => `<div>${l}</div>`).join('');
-        box.classList.remove('hidden');
+    function crc32Unsigned(str) {
+      const bytes = new TextEncoder().encode(String(str));
+      let crc = 0xffffffff;
+      for (let i = 0; i < bytes.length; i++) {
+        crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+      }
+      return (crc ^ 0xffffffff) >>> 0;
+    }
+
+    function getSmartCartBucket(barcode) {
+      return crc32Unsigned(String(barcode).trim()) % 256;
+    }
+
+    function cleanBarcodeDigits(raw) {
+      const digits = String(raw ?? '').replace(/\D/g, '');
+      return (digits.length >= 6 && digits.length <= 16) ? digits : '';
+    }
+
+    function guessFactorFromSizeText(text) {
+      const s = String(text || '').toLowerCase().replace(/["'״׳]/g, '');
+      const literM = s.match(/(\d+(?:\.\d+)?)\s*(?:ליטר|ל\b)/);
+      if (literM) {
+        const val = parseFloat(literM[1]);
+        if (val >= 0.5 && val <= 10) return Math.round(val * 100) / 100;
+      }
+      const kgM = s.match(/(\d+(?:\.\d+)?)\s*(?:קג|קילו)/);
+      if (kgM) {
+        const val = parseFloat(kgM[1]);
+        if (val >= 0.5 && val <= 10) return Math.round(val * 100) / 100;
+      }
+      return 1;
+    }
+
+    function getSmartCartBaseUrl() {
+      const saved = (localStorage.getItem(SMARTCART_URL_STORAGE) || '').trim();
+      return saved || SMARTCART_DEFAULT_BASE_URL;
+    }
+
+    function getAllLinkedBarcodeVariants() {
+      const list = [];
+      for (const m of state.masterItems) {
+        for (const v of (m.variants || [])) {
+          const bc = cleanBarcodeDigits(v.barcode || '');
+          if (bc) list.push({ masterItem: m, variant: v, barcode: bc });
+        }
+      }
+      return list;
+    }
+
+    function renderSmartCartCard() {
+      const badge = document.getElementById('sc-linked-badge');
+      const statusEl = document.getElementById('sc-status-text');
+      if (!badge || !statusEl) return;
+
+      const linked = getAllLinkedBarcodeVariants();
+      badge.textContent = `${linked.length} ברקודים`;
+
+      let lastSync = null;
+      try { lastSync = JSON.parse(localStorage.getItem(SMARTCART_LAST_SYNC_STORAGE) || 'null'); } catch (e) {}
+
+      if (lastSync?.at) {
+        const dt = new Date(lastSync.at);
+        const dateStr = dt.toLocaleDateString('he-IL', { day: '2-digit', month: '2-digit' });
+        const timeStr = dt.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+        const chainsStr = lastSync.chainsCount ? ` • ${lastSync.chainsCount} סופרים תואמים` : '';
+        statusEl.textContent = `עדכון אחרון: ${dateStr} ${timeStr} (${lastSync.updated || 0} מחירים עודכנו${chainsStr}).`;
+      } else if (linked.length === 0) {
+        statusEl.textContent = 'שייכו ברקודים (מותגים וגדלים) למוצרים שלכם כדי למשוך מחירים בלחיצה מ-אושר עד, יש חסד, KT ושפע ברכה.';
+      } else {
+        statusEl.textContent = `מוכן למשיכה ידנית עבור ${linked.length} ברקודים משויכים בבית שמש.`;
+      }
+    }
+
+    // מאמת שהכתובת מצביעה על בית שמש; אם מספר העיר השתנה, מנסה לאתר אותו אוטומטית ב-index.json
+    async function resolveSmartCartBeitShemeshHead() {
+      let baseUrl = getSmartCartBaseUrl();
+      if (!baseUrl.endsWith('/')) baseUrl += '/';
+
+      const fetchHead = async (url) => {
+        const res = await fetch(`${url}head.json`, { cache: 'no-cache' });
+        if (!res.ok) throw new Error(`שגיאה בטעינת head.json (HTTP ${res.status})`);
+        return res.json();
       };
 
-      if (state.mode !== 'firebase' || !state.user) {
-        return showRes(false, ['❌ יש להתחבר עם Google מול Firebase כדי לבדוק את <span dir="ltr" class="font-mono">meta/catalog</span>.']);
+      let head = null;
+      try {
+        head = await fetchHead(baseUrl);
+      } catch (e) {
+        head = null;
       }
+
+      if (head && String(head.city || '').trim() === SMARTCART_TARGET_CITY) {
+        return { baseUrl, head };
+      }
+
+      // אם city-11 כבר לא בית שמש או לא נגיש, בודקים את index.json הראשי
+      try {
+        const idxRes = await fetch(`${SMARTCART_ROOT_DATA_URL}index.json`, { cache: 'no-cache' });
+        if (idxRes.ok) {
+          const idxData = await idxRes.json();
+          const cities = Array.isArray(idxData?.cities) ? idxData.cities : (Array.isArray(idxData) ? idxData : []);
+          let foundId = null;
+          for (const c of cities) {
+            if (Array.isArray(c)) {
+              if (String(c[1] || c[0] || '').trim() === SMARTCART_TARGET_CITY) { foundId = c[0]; break; }
+            } else if (c && typeof c === 'object') {
+              const nm = String(c.name || c.city || '').trim();
+              if (nm === SMARTCART_TARGET_CITY) { foundId = c.id ?? c.slug ?? c.dir; break; }
+            }
+          }
+          if (foundId !== null && foundId !== undefined) {
+            const candidate = String(foundId).startsWith('city-')
+              ? `${SMARTCART_ROOT_DATA_URL}${foundId}/`
+              : `${SMARTCART_ROOT_DATA_URL}city-${foundId}/`;
+            const candHead = await fetchHead(candidate);
+            if (candHead && String(candHead.city || '').trim() === SMARTCART_TARGET_CITY) {
+              localStorage.setItem(SMARTCART_URL_STORAGE, candidate);
+              return { baseUrl: candidate, head: candHead };
+            }
+          }
+        }
+      } catch (e) {}
+
+      const foundCity = head?.city ? ` (הכתובת מצביעה כרגע על "${head.city}")` : '';
+      throw new Error(`לא ניתן לאמת שהנתונים שייכים לעיר ${SMARTCART_TARGET_CITY}${foundCity}.`);
+    }
+
+    // מיפוי אוטומטי של הסופרים באפליקציה לאינדקסים ב-head.json (כולל KT -> משנת יוסף / קיטי מרקט)
+    function mapStoresToSmartCartChains(chains) {
+      const matched = [];
+      const chainList = Array.isArray(chains) ? chains : [];
+
+      for (const store of state.stores) {
+        const sn = normName(store.name);
+        let foundIdx = -1;
+
+        for (let idx = 0; idx < chainList.length; idx++) {
+          const ch = chainList[idx];
+          const chId = String(ch?.id || '');
+          const chName = normName(ch?.name || '');
+          const storeNamesJoined = (ch?.stores || []).map(st => normName(Array.isArray(st) ? st[1] : (st?.name || ''))).join(' ');
+
+          if ((sn === 'kt' || sn.includes('קיטי') || sn.includes('קי טי')) &&
+              (chId === '7290058289400' || chName.includes('משנת יוסף') || storeNamesJoined.includes('קיטי'))) {
+            foundIdx = idx;
+            break;
+          }
+          if (sn.includes('יש חסד') && (chId === '7290027600007-yeshchesed' || chName.includes('יש חסד'))) {
+            foundIdx = idx;
+            break;
+          }
+          if (sn.includes('אושר עד') && (chId === '7290103152017' || chName.includes('אושר עד'))) {
+            foundIdx = idx;
+            break;
+          }
+          if (sn.includes('שפע ברכ') && (chId === '7290058134977' || chName.includes('שפע ברכ'))) {
+            foundIdx = idx;
+            break;
+          }
+          if (sn.length >= 2 && chName && (chName === sn || chName.includes(sn) || sn.includes(chName))) {
+            foundIdx = idx;
+            break;
+          }
+        }
+
+        if (foundIdx !== -1) {
+          matched.push({
+            store,
+            chainIdx: foundIdx,
+            chain: chainList[foundIdx],
+            chainDate: String(chainList[foundIdx]?.date || new Date().toISOString().split('T')[0])
+          });
+        }
+      }
+      return matched;
+    }
+
+    let smartCartCatalogCache = null; // נשמר בזיכרון לסשן כדי לא להוריד 4.5MB פעמיים
+    let scBulkSelectedMasterId = '';
+    let scSearchTargetMasterId = '';
+    let scLastSearchResults = [];
+
+    function normalizeSmartCartCatalogRaw(raw) {
+      const out = [];
+      const pushEntry = (barcode, name, brand, size, byWeight, kosherLevel, kosherBody) => {
+        const bc = cleanBarcodeDigits(barcode);
+        const nm = String(name || '').trim();
+        if (!bc || !nm) return;
+        const br = String(brand || '').trim();
+        const sz = String(size || '').trim();
+        const kb = String(kosherBody || '').trim();
+        out.push({
+          barcode: bc,
+          name: nm,
+          brand: br,
+          size: sz,
+          byWeight: Boolean(byWeight),
+          kosherBody: kb,
+          searchText: `${nm} ${br} ${sz} ${bc}`.toLowerCase()
+        });
+      };
+
+      const unwrap = (raw && typeof raw === 'object' && !Array.isArray(raw))
+        ? (Array.isArray(raw.items) ? raw.items
+          : Array.isArray(raw.products) ? raw.products
+          : Array.isArray(raw.cat) ? raw.cat
+          : Array.isArray(raw.data) ? raw.data
+          : raw)
+        : raw;
+
+      if (Array.isArray(unwrap)) {
+        for (const row of unwrap) {
+          if (Array.isArray(row)) {
+            pushEntry(row[0], row[1], row[2], row[3], row[4], row[5], row[6]);
+          } else if (row && typeof row === 'object') {
+            pushEntry(
+              row.barcode ?? row.b ?? row.id ?? row.code,
+              row.name ?? row.n ?? row.title,
+              row.brand ?? row.m ?? row.manufacturer ?? '',
+              row.size ?? row.s ?? row.unit ?? '',
+              row.byWeight ?? row.w ?? row.perKg ?? false,
+              row.kosherLevel ?? row.kl ?? '',
+              row.kosher ?? row.k ?? row.kosherBody ?? ''
+            );
+          }
+        }
+      } else if (unwrap && typeof unwrap === 'object') {
+        for (const [k, val] of Object.entries(unwrap)) {
+          if (Array.isArray(val)) {
+            if (Array.isArray(val[0])) {
+              const p = val[0];
+              pushEntry(p[0] || k, p[1], p[2], p[3], p[4], p[5], p[6]);
+            } else {
+              const looksLikeBarcode0 = cleanBarcodeDigits(val[0]) && val.length >= 2;
+              if (looksLikeBarcode0) {
+                pushEntry(val[0], val[1], val[2], val[3], val[4], val[5], val[6]);
+              } else {
+                pushEntry(k, val[0], val[1], val[2], val[3], val[4], val[5]);
+              }
+            }
+          } else if (val && typeof val === 'object') {
+            pushEntry(
+              val.barcode ?? val.b ?? k,
+              val.name ?? val.n ?? val.title,
+              val.brand ?? val.m ?? val.manufacturer ?? '',
+              val.size ?? val.s ?? val.unit ?? '',
+              val.byWeight ?? val.w ?? false,
+              val.kosherLevel ?? '',
+              val.kosher ?? val.k ?? val.kosherBody ?? ''
+            );
+          }
+        }
+      }
+      return out;
+    }
+
+    async function ensureSmartCartCatalogLoaded(statusEl = null) {
+      if (smartCartCatalogCache) return smartCartCatalogCache;
+      if (!navigator.onLine) throw new Error('אין חיבור לאינטרנט לטעינת הקטלוג.');
+      if (statusEl) statusEl.textContent = 'מאמת נתוני בית שמש...';
+      const { baseUrl } = await resolveSmartCartBeitShemeshHead();
+      if (statusEl) statusEl.textContent = 'טוען קטלוג מוצרים של בית שמש (~4.5MB, חד-פעמי)...';
+      const res = await fetch(`${baseUrl}cat.json`, { cache: 'default' });
+      if (!res.ok) throw new Error(`שגיאה בטעינת cat.json (HTTP ${res.status})`);
+      const raw = await res.json();
+      const normalized = normalizeSmartCartCatalogRaw(raw);
+      if (!normalized.length) throw new Error('לא נמצאו מוצרים בקובץ הקטלוג cat.json');
+      smartCartCatalogCache = normalized;
+      return smartCartCatalogCache;
+    }
+
+    function searchSmartCartCatalog(query, limit = 30) {
+      if (!smartCartCatalogCache) return [];
+      const q = String(query || '').trim().toLowerCase();
+      if (!q) return [];
+      const tokens = q.split(/\s+/).filter(Boolean);
+      const matches = [];
+      for (let i = 0; i < smartCartCatalogCache.length; i++) {
+        const item = smartCartCatalogCache[i];
+        let ok = true;
+        for (let t = 0; t < tokens.length; t++) {
+          if (!item.searchText.includes(tokens[t])) { ok = false; break; }
+        }
+        if (ok) {
+          matches.push(item);
+          if (matches.length >= limit * 3) break;
+        }
+      }
+      // מעדיפים התאמות שבהן שם המוצר מתחיל במילת החיפוש הראשונה
+      const firstTok = tokens[0] || '';
+      matches.sort((a, b) => {
+        const aStarts = a.name.toLowerCase().startsWith(firstTok) ? 0 : 1;
+        const bStarts = b.name.toLowerCase().startsWith(firstTok) ? 0 : 1;
+        if (aStarts !== bStarts) return aStarts - bStarts;
+        return a.name.length - b.name.length;
+      });
+      return matches.slice(0, limit);
+    }
+
+    window.openSmartCartSearchForMaster = async (masterId) => {
+      const m = getMasterItemById(masterId);
+      if (!m) return;
+      scSearchTargetMasterId = masterId;
+      scLastSearchResults = [];
+
+      window.openModal(`שיוך ברקוד ל-${m.name}`, `
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="text-slate-500">חפש מותג או גודל מתוך קטלוג בית שמש (SmartCart)</span>
+            <button type="button" onclick="openEditMasterItemModal('${m.id}')" class="text-emerald-700 font-bold hover:underline shrink-0">← חזרה למוצר</button>
+          </div>
+          <div class="flex gap-1.5">
+            <input type="text" id="sc-cat-search-inp" value="${esc(m.name)}" placeholder="חפש שם מוצר, מותג או ברקוד..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <button type="button" onclick="runSmartCartCatalogSearch()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl shrink-0">חפש</button>
+          </div>
+          <div id="sc-cat-status" class="text-[11px] font-bold text-emerald-700"></div>
+          <div id="sc-cat-results" class="space-y-2 max-h-72 overflow-y-auto"></div>
+        </div>
+      `);
+
+      const inp = document.getElementById('sc-cat-search-inp');
+      if (inp) {
+        const deb = debounce(() => window.runSmartCartCatalogSearch(), 220);
+        inp.addEventListener('input', () => deb());
+      }
+
+      const statusEl = document.getElementById('sc-cat-status');
+      try {
+        await ensureSmartCartCatalogLoaded(statusEl);
+        if (statusEl) statusEl.textContent = `נטענו ${smartCartCatalogCache.length.toLocaleString('he-IL')} מוצרים מבית שמש.`;
+        window.runSmartCartCatalogSearch();
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `❌ ${err.message || 'שגיאה בטעינת הקטלוג'}`;
+      }
+    };
+
+    window.runSmartCartCatalogSearch = () => {
+      const box = document.getElementById('sc-cat-results');
+      const inp = document.getElementById('sc-cat-search-inp');
+      if (!box || !inp) return;
+      if (!smartCartCatalogCache) return;
+
+      const q = (inp.value || '').trim();
+      if (q.length < 2) {
+        box.innerHTML = `<div class="text-xs text-slate-400 text-center py-4">הקלד לפחות 2 תווים לחיפוש...</div>`;
+        return;
+      }
+
+      const m = getMasterItemById(scSearchTargetMasterId);
+      const existingBarcodes = new Set((m?.variants || []).map(v => cleanBarcodeDigits(v.barcode || '')).filter(Boolean));
+      const results = searchSmartCartCatalog(q, 30);
+      scLastSearchResults = results;
+
+      if (!results.length) {
+        box.innerHTML = `<div class="text-xs text-slate-400 text-center py-5">לא נמצאו מוצרים עבור "${esc(q)}"</div>`;
+        return;
+      }
+
+      box.innerHTML = results.map((item, idx) => {
+        const alreadyLinked = existingBarcodes.has(item.barcode);
+        const subParts = [item.brand, item.size, item.kosherBody].filter(Boolean);
+        return `
+          <div class="bg-slate-50 border ${alreadyLinked ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200'} rounded-xl p-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-extrabold text-slate-800 leading-snug">${esc(item.name)}</div>
+              <div class="text-[10px] text-slate-500 mt-0.5 truncate">${esc(subParts.join(' • '))}</div>
+              <div dir="ltr" class="text-[10px] font-mono text-slate-400 text-right mt-0.5">${esc(item.barcode)}</div>
+            </div>
+            ${alreadyLinked
+              ? `<span class="shrink-0 bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2.5 py-1.5 rounded-lg">✓ משויך</span>`
+              : `<button type="button" onclick="linkSmartCartCatalogItem(${idx})" class="shrink-0 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl transition">+ שייך</button>`}
+          </div>`;
+      }).join('');
+    };
+
+    window.linkSmartCartCatalogItem = async (resultIdx) => {
+      const item = scLastSearchResults[resultIdx];
+      const m = getMasterItemById(scSearchTargetMasterId);
+      if (!item || !m) return;
+
+      m.variants = Array.isArray(m.variants) ? m.variants : [];
+      if (m.variants.some(v => v.barcode === item.barcode)) {
+        return showToast('ברקוד זה כבר משויך למוצר', 'info');
+      }
+
+      const labelParts = [item.name];
+      if (item.brand && !item.name.toLowerCase().includes(item.brand.toLowerCase())) labelParts.push(item.brand);
+      if (item.size && !item.name.toLowerCase().includes(item.size.toLowerCase())) labelParts.push(item.size);
+      const label = labelParts.join(' • ').slice(0, 65);
+      const factor = guessFactorFromSizeText(`${item.name} ${item.size}`);
+
+      m.variants.push({
+        id: uid('var'),
+        label,
+        factor,
+        barcode: item.barcode,
+        aliases: [item.name]
+      });
+
+      await persistCatalog();
+      renderSmartCartCard();
+      window.runSmartCartCatalogSearch();
+      showToast(`שויך "${item.name}" תחת ${m.name}!`);
+    };
+
+    // חלון שיוך ברקודים מרוכז (מתמקד קודם במוצרי הרשימה הפעילה או בכל המאגר)
+    window.openSmartCartBulkLinkModal = () => {
+      const activeIds = new Set(state.activeList.filter(a => a.masterItemId).map(a => a.masterItemId));
+      const activeMasters = state.masterItems.filter(m => activeIds.has(m.id));
+      const showActiveFirst = activeMasters.length > 0;
+
+      window.openModal('שיוך ברקודים מ-SmartCart', `
+        <div class="space-y-3">
+          <p class="text-xs text-slate-500">בחר מוצר מהמאגר שלך כדי לשייך תחתיו מותגים, גדלים וברקודים מבית שמש (למשל תנובה 1 ל' + טרה 1 ל' + תנובה 2 ל').</p>
+          <input type="text" id="sc-bulk-filter" placeholder="חפש מוצר מהמאגר שלך..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          ${showActiveFirst ? `
+            <div class="flex gap-1.5 text-xs">
+              <button type="button" id="sc-bulk-tab-active" onclick="renderSmartCartBulkList('active')" class="flex-1 py-1.5 rounded-xl font-extrabold bg-emerald-600 text-white">ברשימה הפעילה (${activeMasters.length})</button>
+              <button type="button" id="sc-bulk-tab-all" onclick="renderSmartCartBulkList('all')" class="flex-1 py-1.5 rounded-xl font-bold bg-slate-100 text-slate-600">כל המאגר (${state.masterItems.length})</button>
+            </div>` : ''}
+          <div id="sc-bulk-master-list" class="space-y-1.5 max-h-72 overflow-y-auto"></div>
+        </div>
+      `);
+
+      const filterInp = document.getElementById('sc-bulk-filter');
+      if (filterInp) {
+        const deb = debounce(() => window.renderSmartCartBulkList(scBulkSelectedMasterId || (showActiveFirst ? 'active' : 'all')), 180);
+        filterInp.addEventListener('input', () => deb());
+      }
+      window.renderSmartCartBulkList(showActiveFirst ? 'active' : 'all');
+    };
+
+    window.renderSmartCartBulkList = (mode = 'all') => {
+      scBulkSelectedMasterId = mode;
+      const box = document.getElementById('sc-bulk-master-list');
+      if (!box) return;
+
+      const btnAct = document.getElementById('sc-bulk-tab-active');
+      const btnAll = document.getElementById('sc-bulk-tab-all');
+      if (btnAct && btnAll) {
+        btnAct.className = mode === 'active'
+          ? 'flex-1 py-1.5 rounded-xl font-extrabold bg-emerald-600 text-white'
+          : 'flex-1 py-1.5 rounded-xl font-bold bg-slate-100 text-slate-600';
+        btnAll.className = mode === 'all'
+          ? 'flex-1 py-1.5 rounded-xl font-extrabold bg-emerald-600 text-white'
+          : 'flex-1 py-1.5 rounded-xl font-bold bg-slate-100 text-slate-600';
+      }
+
+      const q = (document.getElementById('sc-bulk-filter')?.value || '').trim().toLowerCase();
+      const activeIds = new Set(state.activeList.filter(a => a.masterItemId).map(a => a.masterItemId));
+
+      let list = mode === 'active' && !q
+        ? state.masterItems.filter(m => activeIds.has(m.id))
+        : [...state.masterItems];
+
+      if (q) {
+        list = list.filter(m => m.name.toLowerCase().includes(q));
+      } else {
+        list.sort((a, b) => (getItemFrequencyScore(b) - getItemFrequencyScore(a)) || a.name.localeCompare(b.name, 'he'));
+      }
+
+      if (!list.length) {
+        box.innerHTML = `<div class="text-xs text-slate-400 text-center py-5">לא נמצאו מוצרים</div>`;
+        return;
+      }
+
+      box.innerHTML = list.slice(0, 60).map(m => {
+        const bcCount = (m.variants || []).filter(v => cleanBarcodeDigits(v.barcode || '')).length;
+        return `
+          <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-slate-800 truncate">${esc(m.name)}</div>
+              <div class="text-[10px] ${bcCount > 0 ? 'text-emerald-700 font-bold' : 'text-slate-400'}">
+                ${bcCount > 0 ? `${bcCount} ברקודים משויכים` : 'עדיין ללא ברקוד'}
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="openSmartCartSearchForMaster('${m.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg transition">🔍 שייך</button>
+              <button type="button" onclick="openEditMasterItemModal('${m.id}')" title="ערוך מותגים/גדלים" class="bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 text-[11px] font-bold px-2 py-1.5 rounded-lg">⚙️</button>
+            </div>
+          </div>`;
+      }).join('');
+    };
+
+    // משיכת מחירים ידנית מ-SmartCart עבור כל הברקודים המשויכים
+    window.syncSmartCartPrices = async () => {
+      if (!navigator.onLine) {
+        return showToast('אין חיבור לאינטרנט למשיכת מחירים', 'error');
+      }
+
+      const linked = getAllLinkedBarcodeVariants();
+      if (!linked.length) {
+        showToast('עדיין אין ברקודים משויכים. לחץ "שייך ברקודים" כדי לחבר מוצרים.', 'info', 4000);
+        window.openSmartCartBulkLinkModal();
+        return;
+      }
+
+      const btn = document.getElementById('btn-sc-sync');
+      const prog = document.getElementById('sc-progress-bar');
+      const setProg = (txt) => {
+        if (!prog) return;
+        prog.textContent = txt;
+        prog.classList.remove('hidden');
+      };
 
       if (btn) {
         btn.disabled = true;
-        btn.textContent = 'בודק קריאה וכתיבה...';
+        btn.textContent = 'מושך מחירים...';
       }
 
-      const catalogRef = doc(db, 'meta', 'catalog');
-      const lines = [
-        `פרויקט: <b dir="ltr" class="font-mono">${esc(firebaseConfig.projectId)}</b>`,
-        `משתמש: <b dir="ltr">${esc(state.user.email || '')}</b>`
-      ];
-
       try {
-        const snap = await getDoc(catalogRef);
-        if (!snap.exists()) {
-          lines.push('⚠️ המסמך <span dir="ltr" class="font-mono">meta/catalog</span> לא קיים עדיין.');
-          return showRes(false, lines);
+        setProg('בודק תקינות עיר (בית שמש) ורשתות...');
+        const { baseUrl, head } = await resolveSmartCartBeitShemeshHead();
+        const storeMappings = mapStoresToSmartCartChains(head.chains || []);
+
+        if (!storeMappings.length) {
+          throw new Error('לא נמצאו סופרים תואמים בין הרשימה שלך ל-SmartCart בית שמש.');
         }
-        const d = snap.data() || {};
-        lines.push(`✅ קריאה תקינה (${(d.categories || []).length} קטגוריות, ${(d.masterItems || []).length} מוצרים)`);
 
-        const checkStamp = Date.now();
-        await updateDoc(catalogRef, {
-          lastCatalogWriteCheck: {
-            at: checkStamp,
-            by: state.user.email || state.nickname,
-            app: `shopping-list-${APP_VERSION}`
+        // קיבוץ ברקודים לפי קובץ bucket (crc32 % 256)
+        const bucketToEntries = new Map();
+        for (const entry of linked) {
+          const b = getSmartCartBucket(entry.barcode);
+          if (!bucketToEntries.has(b)) bucketToEntries.set(b, []);
+          bucketToEntries.get(b).push(entry);
+        }
+
+        const buckets = Array.from(bucketToEntries.keys());
+        const bucketDataMap = new Map();
+        let fetchedCount = 0;
+
+        // שליפת קבצי המחירים במקביל (6 במקביל)
+        const CONCURRENCY = 6;
+        for (let i = 0; i < buckets.length; i += CONCURRENCY) {
+          const slice = buckets.slice(i, i + CONCURRENCY);
+          setProg(`טוען מחירים מבית שמש (${fetchedCount}/${buckets.length} קבצים)...`);
+          await Promise.all(slice.map(async (b) => {
+            try {
+              const res = await fetch(`${baseUrl}p-${b}.json`, { cache: 'no-cache' });
+              if (res.ok) {
+                bucketDataMap.set(b, await res.json());
+              }
+            } catch (e) {}
+            fetchedCount++;
+          }));
+        }
+
+        const newRecords = [];
+        let skippedUnchanged = 0;
+        let notFoundCount = 0;
+        const nowTs = Date.now();
+
+        for (const [b, entries] of bucketToEntries.entries()) {
+          const fileData = bucketDataMap.get(b);
+          for (const { masterItem, variant, barcode } of entries) {
+            const rawPair = fileData ? fileData[barcode] : null;
+            if (!Array.isArray(rawPair) || rawPair.length < 2) {
+              notFoundCount++;
+              continue;
+            }
+            const prod = Array.isArray(rawPair[0]) ? rawPair[0] : [];
+            const pricesArr = Array.isArray(rawPair[1]) ? rawPair[1] : [];
+            const perKg = Boolean(prod[4]);
+            const prodName = String(prod[1] || variant.label || masterItem.name).trim();
+
+            for (const { store, chainIdx, chainDate } of storeMappings) {
+              const rec = pricesArr[chainIdx];
+              if (!Array.isArray(rec)) continue;
+
+              const regularPrice = Number(rec[0]) || 0;
+              const promoUnitPrice = Number(rec[1]) || 0;
+              const promoQty = Number(rec[4]) || 0;
+              const promoTotal = Number(rec[5]) || 0;
+
+              let effectivePrice = 0;
+              let promoNote = '';
+
+              if (promoQty > 1 && promoTotal > 0) {
+                // מבצע מותנה בכמות (כמו 3 ב-10) -> משווים לפי מחיר רגיל ליחידה ומציגים תגית מבצע
+                effectivePrice = regularPrice > 0 ? regularPrice : promoUnitPrice;
+                const totStr = Number.isInteger(promoTotal) ? String(promoTotal) : promoTotal.toFixed(2);
+                promoNote = `${promoQty} ב-₪${totStr}`;
+              } else if (promoUnitPrice > 0 && (regularPrice <= 0 || promoUnitPrice < regularPrice)) {
+                // מבצע ליחידה בודדת -> לוקחים את מחיר המבצע
+                effectivePrice = promoUnitPrice;
+                promoNote = regularPrice > 0 ? `מבצע (רגיל ₪${regularPrice.toFixed(2)})` : 'מבצע';
+              } else {
+                effectivePrice = regularPrice;
+              }
+
+              effectivePrice = Math.round(effectivePrice * 100) / 100;
+              if (!(effectivePrice > 0)) continue;
+
+              const latestRec = getLatestVariantRecordForStore(masterItem.id, variant.id, store.id);
+              if (latestRec) {
+                // לא דורסים קבלה חדשה יותר במחיר ישן יותר
+                if (latestRec.date && chainDate && latestRec.date > chainDate) {
+                  skippedUnchanged++;
+                  continue;
+                }
+                const samePrice = Math.abs(Number(latestRec.price) - effectivePrice) < 0.005;
+                const sameUnit = Boolean(latestRec.perKg) === perKg;
+                const samePromo = String(latestRec.promoNote || '') === promoNote;
+                if (samePrice && sameUnit && samePromo) {
+                  skippedUnchanged++;
+                  continue;
+                }
+              }
+
+              newRecords.push({
+                id: uid('ph'),
+                masterItemId: masterItem.id,
+                itemName: masterItem.name,
+                variantId: variant.id,
+                variantLabel: variant.label,
+                unitFactor: Number(variant.factor) > 0 ? Number(variant.factor) : 1,
+                barcode,
+                storeId: store.id,
+                storeName: store.name,
+                price: effectivePrice,
+                perKg,
+                promoNote,
+                source: 'smartcart',
+                date: chainDate,
+                rawReceiptName: `SmartCart • ${prodName}`,
+                createdAt: nowTs
+              });
+            }
           }
-        });
+        }
 
-        const verifySnap = await getDoc(catalogRef);
-        const savedAt = verifySnap.data()?.lastCatalogWriteCheck?.at;
-        if (savedAt === checkStamp) {
-          lines.push('✅ כתיבה תקינה ואומתה בקריאה חוזרת! <span dir="ltr" class="font-mono">meta/catalog</span> פתוח לכתיבה.');
-          showRes(true, lines);
+        if (newRecords.length > 0) {
+          setProg(`שומר ${newRecords.length} עדכוני מחירים...`);
+          if (state.mode === 'firebase') {
+            // חלוקה לבאצ'ים של 400 (מתחת למגבלת 500 של Firestore)
+            for (let i = 0; i < newRecords.length; i += 400) {
+              const chunk = newRecords.slice(i, i + 400);
+              const batch = writeBatch(db);
+              chunk.forEach(r => batch.set(doc(db, 'priceHistory', r.id), r));
+              await batch.commit();
+            }
+          } else {
+            newRecords.forEach(r => state.priceHistory.unshift(r));
+            rebuildPriceIndex();
+            saveDemoState();
+            window.renderPriceHistory();
+          }
+        }
+
+        localStorage.setItem(SMARTCART_LAST_SYNC_STORAGE, JSON.stringify({
+          at: Date.now(),
+          updated: newRecords.length,
+          unchanged: skippedUnchanged,
+          notFound: notFoundCount,
+          chainsCount: storeMappings.length,
+          generatedAt: head.generated_at || ''
+        }));
+
+        renderSmartCartCard();
+        const chainNames = storeMappings.map(m => m.store.name).join(', ');
+        if (newRecords.length > 0) {
+          showToast(`עודכנו ${newRecords.length} מחירים מ-SmartCart (${chainNames})!`, 'success', 5000);
         } else {
-          lines.push('⚠️ הכתיבה עברה אך הקריאה החוזרת החזירה חותמת שונה.');
-          showRes(false, lines);
+          showToast(`כל המחירים כבר עדכניים (${skippedUnchanged} זהים ב-${chainNames})`, 'info', 4000);
         }
       } catch (err) {
-        const code = err?.code || 'unknown';
-        lines.push(`❌ שגיאה (<span dir="ltr" class="font-mono">${esc(code)}</span>): ${esc(err?.message || 'שגיאה לא ידועה')}`);
-        if (code === 'permission-denied') {
-          lines.push('👉 יש לבדוק ב-Firebase Console ← Firestore Rules שיש <span dir="ltr" class="font-mono">allow read, write</span> על <span dir="ltr" class="font-mono">meta/catalog</span>.');
-        }
-        showRes(false, lines);
+        showToast(`שגיאה במשיכה מ-SmartCart: ${err.message || 'שגיאה לא ידועה'}`, 'error', 5500);
       } finally {
+        if (prog) prog.classList.add('hidden');
         if (btn) {
           btn.disabled = false;
-          btn.textContent = '🔍 בדוק קריאה וכתיבה ב-meta/catalog';
+          btn.textContent = '🔄 משוך מחירים עכשיו';
         }
       }
     };
@@ -4088,6 +4803,7 @@
       if (state.activeTab === 'active') renderActiveTab();
       else if (state.activeTab === 'build') renderBuildTab();
       else if (state.activeTab === 'scan') {
+        renderSmartCartCard();
         renderScanStoreOptions();
         if (state.draftRows.length || state.skippedUnchangedRows.length) renderDraftRows();
       } else if (state.activeTab === 'settings') renderSettingsTab();
