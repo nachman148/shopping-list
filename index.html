@@ -590,7 +590,7 @@
       doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const APP_VERSION = 'v1.5';
+    const APP_VERSION = 'v1.5.1';
     const SMARTCART_DEFAULT_BASE_URL = 'https://a0527182632-byte.github.io/expert-potato/data/city-11/';
     const SMARTCART_ROOT_DATA_URL = 'https://a0527182632-byte.github.io/expert-potato/data/';
     const SMARTCART_TARGET_CITY = 'בית שמש';
@@ -3004,6 +3004,8 @@
     function applyStoreComparisonToExtracted(rawItems, storeId) {
       const rowsToVerify = [];
       const skipped = [];
+      let catalogChanged = false;
+      let autoLearnedBarcodesCount = 0;
 
       rawItems.forEach(r => {
         const rawName = String(r.rawName || '').trim();
@@ -3012,7 +3014,37 @@
         const categoryHint = String(r.categoryHint || '').trim();
         const barcode = cleanBarcodeDigits(r.barcode || '');
         const { masterItemId, variantId } = autoMatchMasterAndVariant(rawName, barcode);
+        const m = masterItemId ? state.masterItems.find(x => x.id === masterItemId) : null;
+        let vObj = m ? findVariantOnMaster(m, variantId) : null;
 
+        // 1) דילוג אוטומטי על מוצרים שכבר מקושרים בברקוד (SmartCart מטפל במחירים שלהם)
+        //    שים לב: אם על הקבלה הופיע ברקוד חדש שעדיין לא שמור תחת המוצר (מותג/גודל חדש), לא מדלגים כאן כדי לאפשר ללמוד אותו
+        if (m) {
+          const variants = Array.isArray(m.variants) ? m.variants : [];
+          const exactBarcodeAlreadySaved = Boolean(barcode && variants.some(v => cleanBarcodeDigits(v.barcode || '') === barcode));
+          const matchedVariantHasBarcode = Boolean(vObj && cleanBarcodeDigits(vObj.barcode || ''));
+          const masterHasAnyBarcode = variants.some(v => cleanBarcodeDigits(v.barcode || ''));
+
+          if (exactBarcodeAlreadySaved || (!barcode && (matchedVariantHasBarcode || masterHasAnyBarcode))) {
+            const latestRec = storeId ? getLatestVariantRecordForStore(masterItemId, vObj?.id || variantId, storeId) : null;
+            skipped.push({
+              id: uid('sk'),
+              rawName,
+              itemName: vObj ? `${m.name} (${vObj.label})` : m.name,
+              price,
+              perKg,
+              masterItemId,
+              variantId: vObj?.id || variantId || '',
+              barcode: barcode || (vObj?.barcode || ''),
+              prevPrice: latestRec ? Number(latestRec.price) : null,
+              skipReason: 'barcode_exists',
+              categoryHint
+            });
+            return;
+          }
+        }
+
+        // 2) השוואה מול מחיר אחרון בסופר; אם המחיר זהה — מדלגים, ואם הופיע ברקוד חדש לומדים ושומרים אותו אוטומטית
         let prevPrice = null;
         if (masterItemId && storeId) {
           const latestRec = getLatestVariantRecordForStore(masterItemId, variantId, storeId);
@@ -3021,8 +3053,36 @@
             const samePrice = Math.abs(oldPrice - price) < 0.005;
             const sameUnit = Boolean(latestRec.perKg) === perKg;
             if (samePrice && sameUnit) {
-              const m = state.masterItems.find(x => x.id === masterItemId);
-              const vObj = findVariantOnMaster(m, variantId);
+              let learnedBarcodeNow = false;
+              if (m && barcode) {
+                m.variants = Array.isArray(m.variants) ? m.variants : [];
+                if (!vObj) {
+                  vObj = m.variants.find(v => cleanBarcodeDigits(v.barcode || '') === barcode) || null;
+                  if (!vObj) {
+                    vObj = {
+                      id: uid('var'),
+                      label: rawName || m.name,
+                      factor: guessFactorFromSizeText(rawName),
+                      barcode,
+                      aliases: rawName ? [rawName] : []
+                    };
+                    m.variants.push(vObj);
+                    catalogChanged = true;
+                    learnedBarcodeNow = true;
+                    autoLearnedBarcodesCount++;
+                  }
+                } else if (!cleanBarcodeDigits(vObj.barcode || '')) {
+                  vObj.barcode = barcode;
+                  vObj.aliases = Array.isArray(vObj.aliases) ? vObj.aliases : [];
+                  if (rawName && !vObj.aliases.some(a => a.toLowerCase() === rawName.toLowerCase())) {
+                    vObj.aliases.push(rawName);
+                  }
+                  catalogChanged = true;
+                  learnedBarcodeNow = true;
+                  autoLearnedBarcodesCount++;
+                }
+              }
+
               skipped.push({
                 id: uid('sk'),
                 rawName,
@@ -3030,8 +3090,10 @@
                 price,
                 perKg,
                 masterItemId,
-                variantId,
+                variantId: vObj?.id || variantId || '',
                 barcode,
+                prevPrice: oldPrice,
+                skipReason: learnedBarcodeNow ? 'barcode_learned' : 'same_price',
                 categoryHint
               });
               return;
@@ -3056,6 +3118,7 @@
 
       state.draftRows = rowsToVerify;
       state.skippedUnchangedRows = skipped;
+      return { catalogChanged, autoLearnedBarcodesCount };
     }
 
     window.runGeminiOCR = async () => {
@@ -3214,8 +3277,12 @@
           detectedDetails.push(`${d}.${mo}.${y}`);
         }
 
-        // 5) סינון מוצרים שמחירם לא השתנה באותו סופר
-        applyStoreComparisonToExtracted(result.items || [], activeStoreId);
+        // 5) סינון מוצרים שכבר מקושרים בברקוד או ללא שינוי מחיר + למידת ברקודים חדשים גם משורות שדולגו
+        const compStats = applyStoreComparisonToExtracted(result.items || [], activeStoreId);
+        if (compStats?.catalogChanged) {
+          await persistCatalog().catch(() => {});
+          renderSmartCartCard();
+        }
 
         // 6) ניקוי תצוגת הקבלה מכרטיס ההעלאה ושמירה בזיכרון להצצה מהאימות בלבד
         state.lastScannedReceiptUrl = state.receiptDataUrl;
@@ -3228,13 +3295,15 @@
 
         const metaText = detectedDetails.length ? ` (${detectedDetails.join(' • ')})` : '';
         const skippedCount = state.skippedUnchangedRows.length;
+        const learnedCount = compStats?.autoLearnedBarcodesCount || 0;
+        const learnedPart = learnedCount > 0 ? ` • נלמדו ${learnedCount} ברקודים` : '';
         const fallbackNote = usedFallbackModel ? ' (מודל גיבוי)' : (usedBackupKey ? ' (מפתח גיבוי)' : '');
 
         if (state.draftRows.length === 0 && skippedCount > 0) {
-          showToast(`הקבלה פוענחה${metaText} — כל ${skippedCount} המוצרים ללא שינוי מחיר!`, 'success', 4500);
+          showToast(`הקבלה פוענחה${metaText} — כל ${skippedCount} המוצרים דולגו (כבר בברקוד/ללא שינוי)${learnedPart}!`, 'success', 5000);
         } else {
-          const skipPart = skippedCount > 0 ? ` • דולגו ${skippedCount} זהים` : '';
-          showToast(`זוהו ${state.draftRows.length} שורות לעדכון${metaText}${skipPart}${fallbackNote}`, 'success', 4500);
+          const skipPart = skippedCount > 0 ? ` • דולגו ${skippedCount}` : '';
+          showToast(`זוהו ${state.draftRows.length} שורות לעדכון${metaText}${skipPart}${learnedPart}${fallbackNote}`, 'success', 5000);
         }
 
         setTimeout(() => {
@@ -3335,18 +3404,26 @@
 
     window.openSkippedItemsModal = () => {
       if (!state.skippedUnchangedRows.length) return;
-      window.openModal('מוצרים שדולגו (ללא שינוי מחיר)', `
+      const reasonBadge = (r) => {
+        if (r === 'barcode_exists') return `<span class="bg-sky-100 text-sky-800 text-[10px] font-bold px-1.5 py-0.5 rounded-md">🏷️ ברקוד קיים</span>`;
+        if (r === 'barcode_learned') return `<span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-1.5 py-0.5 rounded-md">✨ נלמד ברקוד</span>`;
+        return `<span class="bg-slate-200 text-slate-700 text-[10px] font-bold px-1.5 py-0.5 rounded-md">מחיר זהה</span>`;
+      };
+      window.openModal(`מוצרים שדולגו (${state.skippedUnchangedRows.length})`, `
         <div class="space-y-2.5">
-          <p class="text-xs text-slate-500">המחיר של מוצרים אלו בקבלה זהה למחיר האחרון שכבר שמור אצלך בסופר זה:</p>
+          <p class="text-xs text-slate-500">מוצרים שכבר מקושרים בברקוד ל-SmartCart או שמחירם לא השתנה בסופר זה (תמיד ניתן להחזיר לעריכה):</p>
           <div class="space-y-2 max-h-72 overflow-y-auto">
             ${state.skippedUnchangedRows.map((s, idx) => `
               <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs gap-2">
-                <div class="min-w-0">
-                  <div class="font-bold text-slate-800 truncate">${esc(s.itemName)}</div>
-                  <div class="text-[10px] text-slate-500 truncate">${esc(s.rawName)}</div>
+                <div class="min-w-0 space-y-0.5">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-bold text-slate-800 truncate">${esc(s.itemName)}</span>
+                    ${reasonBadge(s.skipReason)}
+                  </div>
+                  <div class="text-[10px] text-slate-500 truncate">${esc(s.rawName)}${s.barcode ? ` • <span dir="ltr" class="font-mono">${esc(s.barcode)}</span>` : ''}</div>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
-                  <span class="font-extrabold text-emerald-700">₪${s.price.toFixed(2)}${s.perKg ? '/ק"ג' : ''}</span>
+                  <span class="font-extrabold text-emerald-700">₪${Number(s.price).toFixed(2)}${s.perKg ? '/ק"ג' : ''}</span>
                   <button onclick="restoreSkippedRow(${idx})" class="bg-white border border-slate-200 hover:bg-emerald-50 text-emerald-700 font-bold text-[10px] px-2 py-1 rounded-lg">החזר</button>
                 </div>
               </div>
@@ -3359,15 +3436,20 @@
     window.restoreSkippedRow = (idx) => {
       const [item] = state.skippedUnchangedRows.splice(idx, 1);
       if (!item) return;
+      const storeId = document.getElementById('scan-store-select')?.value || '';
+      const latestRec = item.masterItemId && storeId
+        ? getLatestVariantRecordForStore(item.masterItemId, item.variantId || '', storeId)
+        : null;
       state.draftRows.push({
         id: uid('dr'),
         rawName: item.rawName,
         price: item.price,
         perKg: item.perKg,
+        barcode: item.barcode || '',
         categoryHint: item.categoryHint || '',
         masterItemId: item.masterItemId,
         variantId: item.variantId || '',
-        prevPrice: item.price,
+        prevPrice: latestRec ? Number(latestRec.price) : (item.prevPrice ?? null),
         showAllOptions: false
       });
       renderDraftRows();
@@ -3538,9 +3620,14 @@
       window.saveReceiptDraftToStorage();
 
       if (state.skippedUnchangedRows.length > 0) {
-        const storeId = document.getElementById('scan-store-select')?.value || '';
-        const storeName = state.stores.find(s => s.id === storeId)?.name || 'הסופר';
-        skippedText.textContent = `✓ דולגו ${state.skippedUnchangedRows.length} מוצרים ללא שינוי מחיר ב${storeName}`;
+        const byBc = state.skippedUnchangedRows.filter(s => s.skipReason === 'barcode_exists').length;
+        const learnedBc = state.skippedUnchangedRows.filter(s => s.skipReason === 'barcode_learned').length;
+        const byPrice = state.skippedUnchangedRows.length - byBc - learnedBc;
+        const parts = [];
+        if (byBc > 0) parts.push(`${byBc} עם ברקוד שמור`);
+        if (learnedBc > 0) parts.push(`${learnedBc} נלמד ברקוד`);
+        if (byPrice > 0) parts.push(`${byPrice} ללא שינוי מחיר`);
+        skippedText.textContent = `✓ דולגו ${state.skippedUnchangedRows.length} מוצרים (${parts.join(' • ')})`;
         skippedBar.classList.remove('hidden');
       } else {
         skippedBar.classList.add('hidden');
@@ -3548,7 +3635,7 @@
 
       if (!state.draftRows.length) {
         helpText.classList.add('hidden');
-        box.innerHTML = `<div class="text-xs text-center text-slate-500 py-2">אין שינויי מחיר חדשים לשמירה מקבלה זו.</div>`;
+        box.innerHTML = `<div class="text-xs text-center text-slate-500 py-2">אין שורות נוספות לעדכון מקבלה זו (כל המוצרים כבר מקושרים בברקוד או ללא שינוי מחיר).</div>`;
         actionsRow.innerHTML = `
           <button onclick="confirmClearDraftRows()" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold py-2.5 rounded-xl transition">🗑️ מחק הכל</button>
         `;
