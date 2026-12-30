@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
+  <!-- build: v1.5.2-export -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#059669">
@@ -300,7 +301,7 @@
             <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
               <span>🌐</span> מחירי בית שמש (SmartCart)
             </h2>
-            <span id="sc-linked-badge" class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0">0 ברקודים</span>
+            <button type="button" id="sc-linked-badge" onclick="openLinkedBarcodesModal()" title="צפה וערוך ברקודים משויכים" class="bg-emerald-100 hover:bg-emerald-200 active:scale-95 text-emerald-800 text-[10px] font-extrabold px-2.5 py-1 rounded-full shrink-0 transition cursor-pointer">🏷️ 0 ברקודים ▾</button>
           </div>
           <p id="sc-status-text" class="text-[11px] text-slate-600 leading-relaxed">
             משיכה ידנית של מחירי הסופרים בבית שמש לפי הברקודים ששויכו אצלכם (אושר עד, יש חסד, KT, שפע ברכה).
@@ -367,7 +368,7 @@
         <div id="draft-verify-card" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-emerald-200 space-y-3">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div class="flex items-center gap-1.5 min-w-0">
-              <h3 class="text-sm font-extrabold text-slate-900 truncate">אימות שורות מהקבלה</h3>
+              <h3 id="draft-card-title" class="text-sm font-extrabold text-slate-900 truncate">אימות שורות מהקבלה</h3>
               <span id="draft-saved-badge" class="hidden bg-slate-100 text-slate-500 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">טיוטה שמורה</span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -375,7 +376,7 @@
                 👁️ הצג קבלה
               </button>
               <span id="draft-count-badge" class="bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2 py-0.5 rounded-full">0 שורות</span>
-              <button type="button" onclick="confirmClearDraftRows()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-extrabold px-2 py-0.5 rounded-lg transition">
+              <button id="btn-draft-clear-top" type="button" onclick="confirmClearDraftRows()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-extrabold px-2 py-0.5 rounded-lg transition">
                 🗑️ מחק הכל
               </button>
             </div>
@@ -389,7 +390,7 @@
 
           <p id="draft-help-text" class="text-[11px] text-slate-500">כל התאמה שתבחר תישמר אוטומטית ככינוי (Alias) למוצר לפעמים הבאות.</p>
           <div id="draft-rows-container" class="space-y-2.5"></div>
-          <button type="button" onclick="addEmptyDraftRow()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-2 px-3 rounded-xl transition">
+          <button type="button" onclick="openAddMissedRowModal()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-2 px-3 rounded-xl transition">
             + הוסף שורה שפוספסה בקבלה
           </button>
           <div id="draft-actions-row" class="flex gap-2 pt-1">
@@ -590,7 +591,7 @@
       doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const APP_VERSION = 'v1.5.1';
+    const APP_VERSION = 'v1.5.2';
     const SMARTCART_DEFAULT_BASE_URL = 'https://a0527182632-byte.github.io/expert-potato/data/city-11/';
     const SMARTCART_ROOT_DATA_URL = 'https://a0527182632-byte.github.io/expert-potato/data/';
     const SMARTCART_TARGET_CITY = 'בית שמש';
@@ -598,9 +599,9 @@
     const SMARTCART_LAST_SYNC_STORAGE = 'nr_shopping_smartcart_sync_v1';
     const PRIMARY_GEMINI_MODEL = 'gemini-3.5-flash';
     const FALLBACK_GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest'];
-    const OCR_FIRST_BYTE_TIMEOUT_MS = 20000;  // אם אין שום תגובה ראשונית תוך 20 שנ' -> מעבר מהיר לגיבוי
-    const OCR_CHUNK_IDLE_TIMEOUT_MS = 25000;  // אם הזרם נתקע באמצע ל-25 שנ' -> ניתוק ומעבר לגיבוי
-    const OCR_MAX_TOTAL_TIMEOUT_MS = 120000;  // תקרה כוללת (2 דקות) לקבלות ענקיות
+    const OCR_FIRST_BYTE_TIMEOUT_MS = 60000;  // 60 שנ' המתנה לתגובה ראשונית (מותאם גם לקבלות ארוכות ב-4G+)
+    const OCR_CHUNK_IDLE_TIMEOUT_MS = 30000;  // אם הזרם נתקע באמצע ל-30 שנ' -> ניתוק ומעבר לגיבוי
+    const OCR_MAX_TOTAL_TIMEOUT_MS = 150000;  // תקרה כוללת (2.5 דקות) לקבלות ענקיות
     const modelConfigCache = new Map();       // שומר עבור כל מודל את תצורת thinking+schema שעבדה
 
     // 1. הגדרות Firebase המדויקות של הפרויקט
@@ -2142,7 +2143,10 @@
                   ${v.barcode ? `<span dir="ltr" class="bg-emerald-50 border border-emerald-200 text-emerald-800 font-mono font-bold px-1.5 py-0.5 rounded-md">🏷️ ${esc(v.barcode)}</span>` : '<span class="text-slate-400">ללא ברקוד</span>'}
                 </div>
               </div>
-              <button type="button" onclick="deleteMasterVariant('${m.id}', '${v.id}')" class="text-rose-600 hover:bg-rose-50 font-bold px-2 py-1 rounded-lg shrink-0">מחק</button>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="openEditVariantModal('${m.id}', '${v.id}')" title="ערוך מותג/ברקוד" class="text-slate-600 hover:bg-slate-200 font-bold px-2 py-1 rounded-lg">✎</button>
+                <button type="button" onclick="deleteMasterVariant('${m.id}', '${v.id}')" class="text-rose-600 hover:bg-rose-50 font-bold px-2 py-1 rounded-lg">מחק</button>
+              </div>
             </div>`).join('')
         : `<div class="text-[11px] text-slate-400">אין עדיין מותגים/גדלים או ברקודים משויכים.</div>`;
 
@@ -2202,11 +2206,63 @@
       showToast(`נוסף "${label}" ל${m.name}`);
     };
 
+    window.openEditVariantModal = (masterId, variantId) => {
+      const m = state.masterItems.find(x => x.id === masterId);
+      const v = findVariantOnMaster(m, variantId);
+      if (!m || !v) return;
+      window.openModal(`עריכת סוג/ברקוד: ${m.name}`, `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">שם מותג / גודל</label>
+            <input type="text" id="ev-label" value="${esc(v.label || '')}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold">
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">יחס בסיס</label>
+              <input type="number" step="0.05" min="0.05" id="ev-factor" value="${Number(v.factor) || 1}" dir="ltr" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2.5 text-sm font-bold text-center">
+            </div>
+            <div class="col-span-2">
+              <label class="block text-xs font-bold text-slate-600 mb-1">ברקוד (6–16 ספרות)</label>
+              <input type="text" inputmode="numeric" id="ev-barcode" value="${esc(v.barcode || '')}" placeholder="אופציונלי" dir="ltr" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-mono font-bold text-left">
+            </div>
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button type="button" onclick="saveEditVariant('${m.id}', '${v.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm py-2.5 rounded-xl transition">💾 שמור שינויים</button>
+            <button type="button" onclick="openEditMasterItemModal('${m.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-4 py-2.5 rounded-xl transition">חזרה</button>
+          </div>
+        </div>
+      `);
+    };
+
+    window.saveEditVariant = async (masterId, variantId) => {
+      const m = state.masterItems.find(x => x.id === masterId);
+      const v = findVariantOnMaster(m, variantId);
+      if (!m || !v) return;
+      const label = (document.getElementById('ev-label')?.value || '').trim();
+      const factor = parseFloat(String(document.getElementById('ev-factor')?.value || '1').replace(',', '.'));
+      const rawBc = (document.getElementById('ev-barcode')?.value || '').trim();
+      const barcode = cleanBarcodeDigits(rawBc);
+      if (!label) return showToast('נא להזין שם מותג או גודל', 'error');
+      if (!(factor > 0)) return showToast('נא להזין יחס חיובי', 'error');
+      if (rawBc && !barcode) return showToast('ברקוד צריך להכיל 6–16 ספרות', 'error');
+      if (barcode && m.variants.some(x => x.id !== variantId && x.barcode === barcode)) {
+        return showToast(`הברקוד ${barcode} כבר משויך לסוג אחר במוצר זה`, 'alert');
+      }
+      v.label = label;
+      v.factor = factor;
+      v.barcode = barcode;
+      await persistCatalog();
+      renderSmartCartCard();
+      window.openEditMasterItemModal(masterId);
+      showToast('פרטי הסוג והברקוד עודכנו!');
+    };
+
     window.deleteMasterVariant = async (masterId, variantId) => {
       const m = state.masterItems.find(x => x.id === masterId);
       if (!m || !Array.isArray(m.variants)) return;
       m.variants = m.variants.filter(v => v.id !== variantId);
       await persistCatalog();
+      renderSmartCartCard();
       window.openEditMasterItemModal(masterId);
       showToast('הסוג הוסר');
     };
@@ -2590,8 +2646,7 @@
 
       const cachedCfg = modelConfigCache.get(modelName);
       const configsToTry = cachedCfg ? [cachedCfg] : [
-        { thinking: 'budget', schema: true },
-        { thinking: 'level', schema: true },
+        { thinking: 'zero', schema: true },
         { thinking: 'none', schema: true },
         { thinking: 'none', schema: false }
       ];
@@ -2610,10 +2665,8 @@
         if (cfg.schema) {
           generationConfig.responseSchema = RECEIPT_RESPONSE_SCHEMA;
         }
-        if (cfg.thinking === 'budget') {
-          generationConfig.thinkingConfig = { thinkingBudget: 256 };
-        } else if (cfg.thinking === 'level') {
-          generationConfig.thinkingConfig = { thinkingLevel: 'LOW' };
+        if (cfg.thinking === 'zero') {
+          generationConfig.thinkingConfig = { thinkingBudget: 0 };
         }
 
         // Timeout חכם: ניתוק מהיר אם השרת קופא, אך נותן זמן מלא כל עוד מוצרים זורמים בפענוח
@@ -3433,7 +3486,7 @@
       `);
     };
 
-    window.restoreSkippedRow = (idx) => {
+    window.restoreSkippedRow = (idx, modalSource = 'skipped') => {
       const [item] = state.skippedUnchangedRows.splice(idx, 1);
       if (!item) return;
       const storeId = document.getElementById('scan-store-select')?.value || '';
@@ -3446,6 +3499,7 @@
         price: item.price,
         perKg: item.perKg,
         barcode: item.barcode || '',
+        barcodeEdited: false,
         categoryHint: item.categoryHint || '',
         masterItemId: item.masterItemId,
         variantId: item.variantId || '',
@@ -3453,8 +3507,57 @@
         showAllOptions: false
       });
       renderDraftRows();
-      if (state.skippedUnchangedRows.length) window.openSkippedItemsModal();
-      else window.closeModal();
+      showToast(`"${item.itemName || item.rawName}" הוחזר לעריכה`, 'info');
+      if (state.skippedUnchangedRows.length) {
+        if (modalSource === 'missed') window.openAddMissedRowModal();
+        else window.openSkippedItemsModal();
+      } else {
+        window.closeModal();
+      }
+    };
+
+    window.openAddMissedRowModal = () => {
+      if (!state.skippedUnchangedRows.length) {
+        window.addEmptyDraftRow();
+        return;
+      }
+      const reasonBadge = (r) => {
+        if (r === 'barcode_exists') return `<span class="bg-sky-100 text-sky-800 text-[10px] font-bold px-1.5 py-0.5 rounded-md">🏷️ ברקוד קיים</span>`;
+        if (r === 'barcode_learned') return `<span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-1.5 py-0.5 rounded-md">✨ נלמד ברקוד</span>`;
+        return `<span class="bg-slate-200 text-slate-700 text-[10px] font-bold px-1.5 py-0.5 rounded-md">מחיר זהה</span>`;
+      };
+      window.openModal('הוספת שורה מהקבלה', `
+        <div class="space-y-3">
+          <p class="text-xs text-slate-500">בחר שורה שנקלטה מהקבלה ודולגה כדי לערוך לה מחיר או ברקוד, או הוסף שורה ריקה ידנית אם לא הופיעה בפענוח:</p>
+          <div class="space-y-2 max-h-64 overflow-y-auto">
+            ${state.skippedUnchangedRows.map((s, idx) => `
+              <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs gap-2">
+                <div class="min-w-0 space-y-0.5">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-bold text-slate-800 truncate">${esc(s.itemName)}</span>
+                    ${reasonBadge(s.skipReason)}
+                  </div>
+                  <div class="text-[10px] text-slate-500 truncate">${esc(s.rawName)}${s.barcode ? ` • <span dir="ltr" class="font-mono">${esc(s.barcode)}</span>` : ''}</div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="font-extrabold text-emerald-700">₪${Number(s.price).toFixed(2)}${s.perKg ? '/ק"ג' : ''}</span>
+                  <button type="button" onclick="restoreSkippedRow(${idx}, 'missed')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] px-2.5 py-1.5 rounded-lg transition">+ הוסף</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="border-t border-slate-100 pt-2.5">
+            <button type="button" onclick="addEmptyDraftRowFromModal()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold py-2.5 px-3 rounded-xl transition">
+              ✏️ השורה לא כאן — הוסף שורה ריקה ידנית
+            </button>
+          </div>
+        </div>
+      `);
+    };
+
+    window.addEmptyDraftRowFromModal = () => {
+      window.addEmptyDraftRow();
+      window.closeModal();
     };
 
     window.loadSampleReceipt = () => {
@@ -3472,7 +3575,7 @@
     };
 
     window.addEmptyDraftRow = () => {
-      state.draftRows.push({ id: uid('dr'), rawName: '', price: 0, perKg: false, categoryHint: '', masterItemId: '', variantId: '', prevPrice: null, showAllOptions: true });
+      state.draftRows.push({ id: uid('dr'), rawName: '', price: 0, perKg: false, barcode: '', barcodeEdited: false, categoryHint: '', masterItemId: '', variantId: '', prevPrice: null, showAllOptions: true });
       renderDraftRows();
     };
 
@@ -3552,6 +3655,28 @@
         renderDraftRows();
         return;
       }
+      if (k === 'barcode') {
+        const rawDigits = String(v || '').replace(/\D/g, '');
+        const cleanBc = cleanBarcodeDigits(rawDigits);
+        if (rawDigits && !cleanBc) {
+          showToast('ברקוד צריך להכיל 6–16 ספרות', 'alert');
+        }
+        row.barcode = cleanBc || rawDigits;
+        row.barcodeEdited = true;
+        if (cleanBc && !row.masterItemId) {
+          const matched = autoMatchMasterAndVariant('', cleanBc);
+          if (matched.masterItemId) {
+            row.masterItemId = matched.masterItemId;
+            row.variantId = matched.variantId || '';
+            const rec = getLatestVariantRecordForStore(row.masterItemId, row.variantId, storeId);
+            row.prevPrice = rec ? Number(rec.price) : null;
+            const mFound = getMasterItemById(row.masterItemId);
+            if (mFound) showToast(`הברקוד זוהה אוטומטית: ${mFound.name}`, 'info');
+          }
+        }
+        renderDraftRows();
+        return;
+      }
       row[k] = v;
       if (k === 'rawName' && !row.masterItemId) {
         renderDraftRows();
@@ -3597,15 +3722,18 @@
 
     function renderDraftRows() {
       const card = document.getElementById('draft-verify-card');
+      const titleEl = document.getElementById('draft-card-title');
       const box = document.getElementById('draft-rows-container');
       const skippedBar = document.getElementById('draft-skipped-bar');
       const skippedText = document.getElementById('draft-skipped-text');
       const peekBtn = document.getElementById('btn-peek-receipt');
       const savedBadge = document.getElementById('draft-saved-badge');
+      const countBadge = document.getElementById('draft-count-badge');
+      const clearTopBtn = document.getElementById('btn-draft-clear-top');
       const helpText = document.getElementById('draft-help-text');
       const actionsRow = document.getElementById('draft-actions-row');
 
-      document.getElementById('draft-count-badge').textContent = `${state.draftRows.length} שורות`;
+      if (countBadge) countBadge.textContent = `${state.draftRows.length} שורות`;
       peekBtn.classList.toggle('hidden', !state.lastScannedReceiptUrl);
 
       if (!state.draftRows.length && !state.skippedUnchangedRows.length) {
@@ -3616,7 +3744,6 @@
       }
 
       card.classList.remove('hidden');
-      if (savedBadge) savedBadge.classList.remove('hidden');
       window.saveReceiptDraftToStorage();
 
       if (state.skippedUnchangedRows.length > 0) {
@@ -3634,14 +3761,28 @@
       }
 
       if (!state.draftRows.length) {
+        if (titleEl) titleEl.textContent = 'סיכום קבלה שנסרקה';
+        if (savedBadge) {
+          savedBadge.textContent = '✓ הכל מעודכן';
+          savedBadge.className = 'bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0';
+        }
+        if (countBadge) countBadge.classList.add('hidden');
+        if (clearTopBtn) clearTopBtn.classList.add('hidden');
         helpText.classList.add('hidden');
-        box.innerHTML = `<div class="text-xs text-center text-slate-500 py-2">אין שורות נוספות לעדכון מקבלה זו (כל המוצרים כבר מקושרים בברקוד או ללא שינוי מחיר).</div>`;
+        box.innerHTML = `<div class="text-xs text-center text-slate-500 py-2">אין שורות שממתינות לשמירה — כל המוצרים בקבלה כבר מקושרים בברקוד או ללא שינוי מחיר.</div>`;
         actionsRow.innerHTML = `
-          <button onclick="confirmClearDraftRows()" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold py-2.5 rounded-xl transition">🗑️ מחק הכל</button>
+          <button type="button" onclick="clearDraftRows()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold py-2.5 rounded-xl transition">✓ סגור סיכום</button>
         `;
         return;
       }
 
+      if (titleEl) titleEl.textContent = 'אימות שורות מהקבלה';
+      if (savedBadge) {
+        savedBadge.textContent = 'טיוטה שמורה';
+        savedBadge.className = 'bg-slate-100 text-slate-500 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0';
+      }
+      if (countBadge) countBadge.classList.remove('hidden');
+      if (clearTopBtn) clearTopBtn.classList.remove('hidden');
       helpText.classList.remove('hidden');
       actionsRow.innerHTML = `
         <button onclick="saveVerifiedReceiptPrices()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold py-3 rounded-xl shadow-md transition">
@@ -3700,8 +3841,11 @@
               <button onclick="removeDraftRow(${i})" class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 font-bold text-xs shrink-0">✕</button>
             </div>
             <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div>${priceDiffHtml}</div>
-              ${r.barcode ? `<span dir="ltr" class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md">🏷️ ${esc(r.barcode)}</span>` : ''}
+              <div class="flex items-center gap-1.5 flex-1 min-w-[150px]">
+                <span class="text-[11px] shrink-0" title="ברקוד">🏷️</span>
+                <input type="text" inputmode="numeric" value="${esc(r.barcode || '')}" placeholder="ברקוד (אופציונלי)" dir="ltr" onchange="updateDraftRow(${i},'barcode',this.value)" class="flex-1 min-w-0 bg-white border ${r.barcode ? 'border-emerald-300 text-emerald-900' : 'border-slate-200 text-slate-600'} rounded-lg px-2 py-1 text-[11px] font-mono font-bold text-left focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              </div>
+              ${priceDiffHtml ? `<div class="shrink-0">${priceDiffHtml}</div>` : ''}
             </div>
             <select onchange="updateDraftRow(${i},'masterItemId',this.value)" class="w-full bg-white border ${r.masterItemId ? 'border-emerald-300 text-emerald-900' : 'border-amber-300 text-amber-900'} rounded-lg px-2.5 py-1.5 text-xs font-bold">
               ${optionsHtml}
@@ -3758,7 +3902,7 @@
               m.variants.push(vObj);
               catalogChanged = true;
             }
-          } else if (!vObj.barcode) {
+          } else if (!vObj.barcode || (r.barcodeEdited && vObj.barcode !== cleanBc)) {
             vObj.barcode = cleanBc;
             catalogChanged = true;
           }
@@ -3809,6 +3953,7 @@
       state.skippedUnchangedRows = [];
       state.lastScannedReceiptUrl = null;
       clearReceiptDraftFromStorage();
+      renderSmartCartCard();
       renderDraftRows();
       window.renderPriceHistory();
       showToast(`נשמרו ${valid.length} מחירים ל"${storeName}" והכינויים נלמדו!`);
@@ -4049,7 +4194,7 @@
       if (!badge || !statusEl) return;
 
       const linked = getAllLinkedBarcodeVariants();
-      badge.textContent = `${linked.length} ברקודים`;
+      badge.textContent = `🏷️ ${linked.length} ברקודים ▾`;
 
       let lastSync = null;
       try { lastSync = JSON.parse(localStorage.getItem(SMARTCART_LAST_SYNC_STORAGE) || 'null'); } catch (e) {}
@@ -4066,6 +4211,80 @@
         statusEl.textContent = `מוכן למשיכה ידנית עבור ${linked.length} ברקודים משויכים בבית שמש.`;
       }
     }
+
+    // חלון צפייה, עריכה ומחיקה של כל הברקודים המשויכים במאגר
+    window.openLinkedBarcodesModal = () => {
+      const linked = getAllLinkedBarcodeVariants();
+      window.openModal(`ברקודים משויכים (${linked.length})`, `
+        <div class="space-y-3">
+          <p class="text-xs text-slate-500">כל המוצרים והמותגים שכבר משויכים לברקוד עבור משיכת מחירים מ-SmartCart בית שמש.</p>
+          <input type="text" id="sc-linked-filter" placeholder="חפש מוצר, מותג או מספר ברקוד..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <div id="sc-linked-list" class="space-y-1.5 max-h-72 overflow-y-auto"></div>
+          <div class="border-t border-slate-100 pt-2.5 flex gap-2">
+            <button type="button" onclick="openSmartCartBulkLinkModal()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl transition">🔗 שייך ברקודים נוספים</button>
+            <button type="button" onclick="closeModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-4 py-2.5 rounded-xl transition">סגור</button>
+          </div>
+        </div>
+      `);
+
+      const inp = document.getElementById('sc-linked-filter');
+      if (inp) {
+        const deb = debounce(() => window.renderLinkedBarcodesModalList(), 180);
+        inp.addEventListener('input', () => deb());
+      }
+      window.renderLinkedBarcodesModalList();
+    };
+
+    window.renderLinkedBarcodesModalList = () => {
+      const box = document.getElementById('sc-linked-list');
+      if (!box) return;
+      const q = (document.getElementById('sc-linked-filter')?.value || '').trim().toLowerCase();
+      let list = getAllLinkedBarcodeVariants();
+      if (q) {
+        list = list.filter(({ masterItem, variant, barcode }) =>
+          (masterItem.name || '').toLowerCase().includes(q) ||
+          (variant.label || '').toLowerCase().includes(q) ||
+          barcode.includes(q)
+        );
+      }
+      list.sort((a, b) => a.masterItem.name.localeCompare(b.masterItem.name, 'he') || (a.variant.label || '').localeCompare(b.variant.label || '', 'he'));
+
+      if (!list.length) {
+        box.innerHTML = `<div class="text-xs text-slate-400 text-center py-5">${q ? `לא נמצאו ברקודים עבור "${esc(q)}"` : 'אין עדיין ברקודים משויכים.'}</div>`;
+        return;
+      }
+
+      box.innerHTML = list.map(({ masterItem, variant, barcode }) => {
+        const factor = Number(variant.factor) || 1;
+        const showLabel = variant.label && normName(variant.label) !== normName(masterItem.name);
+        return `
+          <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs gap-2">
+            <div class="min-w-0">
+              <div class="font-extrabold text-slate-800 truncate">${esc(masterItem.name)}${showLabel ? ` <span class="font-semibold text-slate-500">• ${esc(variant.label)}</span>` : ''}</div>
+              <div class="flex items-center gap-1.5 flex-wrap text-[10px] text-slate-500 mt-0.5">
+                <span dir="ltr" class="bg-emerald-50 border border-emerald-200 text-emerald-800 font-mono font-bold px-1.5 py-0.5 rounded-md">🏷️ ${esc(barcode)}</span>
+                ${Math.abs(factor - 1) > 0.001 ? `<span>יחס: ${factor}</span>` : ''}
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="openEditVariantModal('${masterItem.id}', '${variant.id}')" title="ערוך ברקוד/גודל" class="bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold px-2 py-1.5 rounded-lg">✎</button>
+              <button type="button" onclick="deleteLinkedBarcodeVariant('${masterItem.id}', '${variant.id}')" title="מחק שיוך ברקוד" class="bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 font-bold px-2 py-1.5 rounded-lg">🗑️</button>
+            </div>
+          </div>`;
+      }).join('');
+    };
+
+    window.deleteLinkedBarcodeVariant = async (masterId, variantId) => {
+      const m = state.masterItems.find(x => x.id === masterId);
+      if (!m || !Array.isArray(m.variants)) return;
+      m.variants = m.variants.filter(v => v.id !== variantId);
+      await persistCatalog();
+      renderSmartCartCard();
+      const titleEl = document.getElementById('modal-title');
+      if (titleEl) titleEl.textContent = `ברקודים משויכים (${getAllLinkedBarcodeVariants().length})`;
+      window.renderLinkedBarcodesModalList();
+      showToast('שיוך הברקוד הוסר', 'info');
+    };
 
     // מאמת שהכתובת מצביעה על בית שמש; אם מספר העיר השתנה, מנסה לאתר אותו אוטומטית ב-index.json
     async function resolveSmartCartBeitShemeshHead() {
