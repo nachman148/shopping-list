@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
-  <!-- build: v1.5.2-export -->
+  <!-- build: v1.5.3-export -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#059669">
@@ -591,7 +591,7 @@
       doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const APP_VERSION = 'v1.5.2';
+    const APP_VERSION = 'v1.5.3';
     const SMARTCART_DEFAULT_BASE_URL = 'https://a0527182632-byte.github.io/expert-potato/data/city-11/';
     const SMARTCART_ROOT_DATA_URL = 'https://a0527182632-byte.github.io/expert-potato/data/';
     const SMARTCART_TARGET_CITY = 'בית שמש';
@@ -810,13 +810,13 @@
     }
 
     function getRecordFactor(rec, masterById) {
-      const direct = Number(rec?.unitFactor);
-      if (direct > 0) return direct;
       if (rec?.variantId && rec?.masterItemId) {
         const m = masterById ? masterById.get(rec.masterItemId) : getMasterItemById(rec.masterItemId);
         const v = findVariantOnMaster(m, rec.variantId);
         if (v && Number(v.factor) > 0) return Number(v.factor);
       }
+      const direct = Number(rec?.unitFactor);
+      if (direct > 0) return direct;
       return 1;
     }
 
@@ -846,7 +846,7 @@
           ...rec,
           price,
           variantId: vId,
-          variantLabel: rec.variantLabel || vObj?.label || '',
+          variantLabel: vObj?.label || rec.variantLabel || '',
           unitFactor,
           normalizedPrice,
           storeName: storeNameById.get(rec.storeId) || rec.storeName || ''
@@ -2190,9 +2190,11 @@
       if (!m) return;
       const label = (document.getElementById('mv-label')?.value || '').trim();
       const factor = parseFloat(String(document.getElementById('mv-factor')?.value || '1').replace(',', '.'));
-      const barcode = cleanBarcodeDigits(document.getElementById('mv-barcode')?.value || '');
+      const rawBc = (document.getElementById('mv-barcode')?.value || '').trim();
+      const barcode = cleanBarcodeDigits(rawBc);
       if (!label) return showToast('נא להזין שם מותג או גודל (למשל תנובה 2 ליטר)', 'error');
       if (!(factor > 0)) return showToast('נא להזין יחס חיובי (למשל 1, 1.5 או 2)', 'error');
+      if (rawBc && !barcode) return showToast('ברקוד צריך להכיל 6–16 ספרות', 'error');
       m.variants = Array.isArray(m.variants) ? m.variants : [];
       if (barcode && m.variants.some(v => v.barcode && v.barcode === barcode)) {
         return showToast(`הברקוד ${barcode} כבר משויך למוצר זה`, 'alert');
@@ -2202,14 +2204,19 @@
       }
       m.variants.push({ id: uid('var'), label, factor, barcode, aliases: [] });
       await persistCatalog();
+      renderSmartCartCard();
       window.openEditMasterItemModal(masterId);
       showToast(`נוסף "${label}" ל${m.name}`);
     };
 
-    window.openEditVariantModal = (masterId, variantId) => {
+    window.openEditVariantModal = (masterId, variantId, returnTo = 'master') => {
       const m = state.masterItems.find(x => x.id === masterId);
       const v = findVariantOnMaster(m, variantId);
       if (!m || !v) return;
+      const safeReturn = returnTo === 'linked' ? 'linked' : 'master';
+      const backAction = safeReturn === 'linked'
+        ? `openLinkedBarcodesModal()`
+        : `openEditMasterItemModal('${m.id}')`;
       window.openModal(`עריכת סוג/ברקוד: ${m.name}`, `
         <div class="space-y-3">
           <div>
@@ -2227,14 +2234,14 @@
             </div>
           </div>
           <div class="flex gap-2 pt-1">
-            <button type="button" onclick="saveEditVariant('${m.id}', '${v.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm py-2.5 rounded-xl transition">💾 שמור שינויים</button>
-            <button type="button" onclick="openEditMasterItemModal('${m.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-4 py-2.5 rounded-xl transition">חזרה</button>
+            <button type="button" onclick="saveEditVariant('${m.id}', '${v.id}', '${safeReturn}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm py-2.5 rounded-xl transition">💾 שמור שינויים</button>
+            <button type="button" onclick="${backAction}" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-4 py-2.5 rounded-xl transition">חזרה</button>
           </div>
         </div>
       `);
     };
 
-    window.saveEditVariant = async (masterId, variantId) => {
+    window.saveEditVariant = async (masterId, variantId, returnTo = 'master') => {
       const m = state.masterItems.find(x => x.id === masterId);
       const v = findVariantOnMaster(m, variantId);
       if (!m || !v) return;
@@ -2253,7 +2260,11 @@
       v.barcode = barcode;
       await persistCatalog();
       renderSmartCartCard();
-      window.openEditMasterItemModal(masterId);
+      if (returnTo === 'linked') {
+        window.openLinkedBarcodesModal();
+      } else {
+        window.openEditMasterItemModal(masterId);
+      }
       showToast('פרטי הסוג והברקוד עודכנו!');
     };
 
@@ -2606,6 +2617,7 @@
           const nM = chunk.match(/"(?:n|rawName)"\s*:\s*"([\s\S]*?)"\s*(?:,|})/);
           const kM = chunk.match(/"(?:k|perKg)"\s*:\s*(\d+|true|false)/);
           const cM = chunk.match(/"(?:c|categoryHint)"\s*:\s*(\d+|"[^"]*")/);
+          const bM = chunk.match(/"(?:b|barcode)"\s*:\s*"([^"]*)"/);
           const name = nM ? nM[1].replace(/\\"/g, '"').trim() : '';
           const price = pM ? Number(pM[1]) : 0;
           if (name && price > 0) {
@@ -2613,7 +2625,8 @@
               n: name,
               p: price,
               k: (kM && (kM[1] === '1' || kM[1] === 'true')) ? 1 : 0,
-              c: cM ? (cM[1].startsWith('"') ? cM[1].slice(1, -1) : Number(cM[1])) : 0
+              c: cM ? (cM[1].startsWith('"') ? cM[1].slice(1, -1) : Number(cM[1])) : 0,
+              b: bM ? bM[1] : null
             });
           }
         }
@@ -2626,8 +2639,10 @@
       throw new Error('התשובה מהמודל הייתה קטועה או פגומה');
     }
 
-    async function callGeminiReceiptApi(apiKey, mimeType, data, modelName, signal, onProgress = null) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
+    async function callGeminiReceiptApi(apiKey, mimeType, data, modelName, signal, onProgress = null, options = {}) {
+      const useStreaming = options.useStreaming !== false;
+      const endpoint = useStreaming ? 'streamGenerateContent?alt=sse&' : 'generateContent?';
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:${endpoint}key=${encodeURIComponent(apiKey)}`;
       const knownStoresList = state.stores.map(s => s.name).join(', ');
       const indexedCatsList = state.categories.map((c, idx) => `${idx + 1}=${c.name}`).join(', ');
 
@@ -2694,7 +2709,11 @@
           reqController.abort();
         }, OCR_MAX_TOTAL_TIMEOUT_MS);
 
-        resetIdleTimeout(OCR_FIRST_BYTE_TIMEOUT_MS, `לא התקבלה תגובה ראשונית תוך ${Math.round(OCR_FIRST_BYTE_TIMEOUT_MS / 1000)} שנ'`);
+        if (useStreaming) {
+          resetIdleTimeout(OCR_FIRST_BYTE_TIMEOUT_MS, `לא התקבלה תגובה ראשונית תוך ${Math.round(OCR_FIRST_BYTE_TIMEOUT_MS / 1000)} שנ'`);
+        } else {
+          resetIdleTimeout(90000, `לא התקבלה תשובה בבקשה רגילה תוך 90 שנ'`);
+        }
         accumulatedText = '';
         let thinkingNotified = false;
         let lastReportedItems = -1;
@@ -2720,65 +2739,83 @@
             errJson = await res.json().catch(() => ({}));
           } else {
             modelConfigCache.set(modelName, cfg);
-            const processSseLine = (rawLine) => {
-              const line = rawLine.trim();
-              if (!line.startsWith('data:')) return;
-              const payloadStr = line.slice(5).trim();
-              if (!payloadStr || payloadStr === '[DONE]') return;
-              let chunk;
-              try {
-                chunk = JSON.parse(payloadStr);
-              } catch (e) {
-                return;
-              }
-              if (chunk?.error) {
-                const msg = chunk.error.message || 'שגיאה בזרם הנתונים';
+            if (!useStreaming) {
+              const bodyJson = await res.json().catch(() => ({}));
+              if (bodyJson?.error) {
+                const msg = bodyJson.error.message || 'שגיאה בתשובת השרת';
                 const e = new Error(msg);
-                e.status = chunk.error.code || 500;
+                e.status = bodyJson.error.code || 500;
                 e.authError = isAuthKeyError(e.status, msg);
                 e.quotaError = isQuotaGeminiError(e.status, msg);
                 e.overloadError = isOverloadGeminiError(e.status, msg);
                 e.retryable = isRetryableGeminiError(e.status, msg);
                 throw e;
               }
-              const parts = chunk?.candidates?.[0]?.content?.parts || [];
+              const parts = bodyJson?.candidates?.[0]?.content?.parts || [];
               for (const p of parts) {
-                if (p.thought) {
-                  if (!thinkingNotified) {
-                    thinkingNotified = true;
-                    onProgress?.({ phase: 'thinking', itemCount: 0 });
-                  }
-                } else if (p.text) {
-                  accumulatedText += p.text;
-                  const count = (accumulatedText.match(/"(?:p|price)"\s*:/g) || []).length;
-                  if (count !== lastReportedItems) {
-                    lastReportedItems = count;
-                    onProgress?.({ phase: 'streaming', itemCount: count });
-                  }
-                }
-              }
-            };
-
-            if (res.body && typeof res.body.getReader === 'function') {
-              const reader = res.body.getReader();
-              const decoder = new TextDecoder('utf-8');
-              let buffer = '';
-              while (true) {
-                resetIdleTimeout(OCR_CHUNK_IDLE_TIMEOUT_MS, `הזרם נעצר באמצע ל-${Math.round(OCR_CHUNK_IDLE_TIMEOUT_MS / 1000)} שנ'`);
-                const { value, done } = await reader.read();
-                if (done) break;
-                buffer += decoder.decode(value, { stream: true });
-                const lines = buffer.split(/\r?\n/);
-                buffer = lines.pop() || '';
-                for (const ln of lines) processSseLine(ln);
-              }
-              buffer += decoder.decode();
-              if (buffer.trim()) {
-                for (const ln of buffer.split(/\r?\n/)) processSseLine(ln);
+                if (!p.thought && p.text) accumulatedText += p.text;
               }
             } else {
-              const fullSse = await res.text();
-              for (const ln of fullSse.split(/\r?\n/)) processSseLine(ln);
+              const processSseLine = (rawLine) => {
+                const line = rawLine.trim();
+                if (!line.startsWith('data:')) return;
+                const payloadStr = line.slice(5).trim();
+                if (!payloadStr || payloadStr === '[DONE]') return;
+                let chunk;
+                try {
+                  chunk = JSON.parse(payloadStr);
+                } catch (e) {
+                  return;
+                }
+                if (chunk?.error) {
+                  const msg = chunk.error.message || 'שגיאה בזרם הנתונים';
+                  const e = new Error(msg);
+                  e.status = chunk.error.code || 500;
+                  e.authError = isAuthKeyError(e.status, msg);
+                  e.quotaError = isQuotaGeminiError(e.status, msg);
+                  e.overloadError = isOverloadGeminiError(e.status, msg);
+                  e.retryable = isRetryableGeminiError(e.status, msg);
+                  throw e;
+                }
+                const parts = chunk?.candidates?.[0]?.content?.parts || [];
+                for (const p of parts) {
+                  if (p.thought) {
+                    if (!thinkingNotified) {
+                      thinkingNotified = true;
+                      onProgress?.({ phase: 'thinking', itemCount: 0 });
+                    }
+                  } else if (p.text) {
+                    accumulatedText += p.text;
+                    const count = (accumulatedText.match(/"(?:p|price)"\s*:/g) || []).length;
+                    if (count !== lastReportedItems) {
+                      lastReportedItems = count;
+                      onProgress?.({ phase: 'streaming', itemCount: count });
+                    }
+                  }
+                }
+              };
+
+              if (res.body && typeof res.body.getReader === 'function') {
+                const reader = res.body.getReader();
+                const decoder = new TextDecoder('utf-8');
+                let buffer = '';
+                while (true) {
+                  resetIdleTimeout(OCR_CHUNK_IDLE_TIMEOUT_MS, `הזרם נעצר באמצע ל-${Math.round(OCR_CHUNK_IDLE_TIMEOUT_MS / 1000)} שנ'`);
+                  const { value, done } = await reader.read();
+                  if (done) break;
+                  buffer += decoder.decode(value, { stream: true });
+                  const lines = buffer.split(/\r?\n/);
+                  buffer = lines.pop() || '';
+                  for (const ln of lines) processSseLine(ln);
+                }
+                buffer += decoder.decode();
+                if (buffer.trim()) {
+                  for (const ln of buffer.split(/\r?\n/)) processSseLine(ln);
+                }
+              } else {
+                const fullSse = await res.text();
+                for (const ln of fullSse.split(/\r?\n/)) processSseLine(ln);
+              }
             }
           }
         } catch (netErr) {
@@ -2829,6 +2866,7 @@
       if (!accumulatedText.trim()) {
         const err = new Error('לא התקבל פלט מהמודל');
         err.status = res.status;
+        err.emptyStream = useStreaming;
         err.retryable = true;
         throw err;
       }
@@ -2931,19 +2969,27 @@
       return nums;
     }
 
-    function autoMatchVariantForMaster(m, rawName) {
+    function autoMatchVariantForMaster(m, rawName, barcode = '') {
       const variants = Array.isArray(m?.variants) ? m.variants : [];
       if (!variants.length) return '';
       const clean = (rawName || '').trim().toLowerCase();
       if (!clean) return '';
+      const cleanBc = cleanBarcodeDigits(barcode);
+      const isCompatible = (v) => {
+        if (!cleanBc) return true;
+        const vBc = cleanBarcodeDigits(v.barcode || '');
+        return !vBc || vBc === cleanBc;
+      };
 
       // 1. התאמה מדויקת לכינוי שמור של סוג
       for (const v of variants) {
+        if (!isCompatible(v)) continue;
         if ((v.aliases || []).some(a => a.toLowerCase() === clean)) return v.id;
       }
       // 2. התאמת הכלה של תווית הסוג בתוך שורת הקבלה
       const cleanNoQuotes = clean.replace(/["'״׳]/g, '');
       for (const v of variants) {
+        if (!isCompatible(v)) continue;
         const lbl = normName(v.label).replace(/["'״׳]/g, '');
         if (lbl.length >= 2 && cleanNoQuotes.includes(lbl)) return v.id;
       }
@@ -2951,6 +2997,7 @@
       const rawHints = extractSizeHintNumbers(clean);
       if (rawHints.length) {
         for (const v of variants) {
+          if (!isCompatible(v)) continue;
           const vHints = extractSizeHintNumbers(v.label);
           for (const vh of vHints) {
             if (rawHints.some(rh => Math.abs(rh.val - vh.val) < 0.001 && (!vh.unit || !rh.unit || rh.unit[0] === vh.unit[0]))) {
@@ -2967,7 +3014,7 @@
       if (cleanBc) {
         for (const m of state.masterItems) {
           for (const v of (m.variants || [])) {
-            if (v.barcode && v.barcode === cleanBc) {
+            if (v.barcode && cleanBarcodeDigits(v.barcode) === cleanBc) {
               return { masterItemId: m.id, variantId: v.id };
             }
           }
@@ -2980,18 +3027,23 @@
       for (const m of state.masterItems) {
         for (const v of (m.variants || [])) {
           if ((v.aliases || []).some(a => a.toLowerCase() === clean)) {
+            const vBc = cleanBarcodeDigits(v.barcode || '');
+            // אם לקבלה יש ברקוד שונה מהברקוד השמור של הסוג -> מתאימים את המוצר אך לא דורסים סוג קיים
+            if (cleanBc && vBc && vBc !== cleanBc) {
+              return { masterItemId: m.id, variantId: '' };
+            }
             return { masterItemId: m.id, variantId: v.id };
           }
         }
       }
       for (const m of state.masterItems) {
         if ((m.aliases || []).some(a => a.toLowerCase() === clean)) {
-          return { masterItemId: m.id, variantId: autoMatchVariantForMaster(m, rawName) };
+          return { masterItemId: m.id, variantId: autoMatchVariantForMaster(m, rawName, cleanBc) };
         }
       }
       for (const m of state.masterItems) {
         if (m.name.toLowerCase() === clean) {
-          return { masterItemId: m.id, variantId: autoMatchVariantForMaster(m, rawName) };
+          return { masterItemId: m.id, variantId: autoMatchVariantForMaster(m, rawName, cleanBc) };
         }
       }
       let bestMatch = null;
@@ -3002,7 +3054,7 @@
         }
       }
       if (bestMatch) {
-        return { masterItemId: bestMatch.id, variantId: autoMatchVariantForMaster(bestMatch, rawName) };
+        return { masterItemId: bestMatch.id, variantId: autoMatchVariantForMaster(bestMatch, rawName, cleanBc) };
       }
       return { masterItemId: '', variantId: '' };
     }
@@ -3221,6 +3273,7 @@
           // עוברים למפתח גיבוי רק בחריגת מכסה (429) או מפתח לא תקין.
           let keyIdx = 0;
           let didQuickRetryOnPrimary = false;
+          let useStreaming = true;
 
           while (keyIdx < usableKeys.length && !result) {
             const kObj = usableKeys[keyIdx];
@@ -3228,8 +3281,9 @@
             if (isBackup) usedBackupKey = true;
 
             const title = isPrimaryModel ? 'מפענח את הקבלה...' : 'מפענח דרך מודל גיבוי...';
-            const statusText = `שולח ל-${modelName} (מפתח ${kObj.label})...`;
-            resetOcrAttemptTimer(OCR_FIRST_BYTE_TIMEOUT_MS);
+            const modeLabel = useStreaming ? '' : ' (מצב רגיל ללא Streaming)';
+            const statusText = `שולח ל-${modelName} (מפתח ${kObj.label})${modeLabel}...`;
+            resetOcrAttemptTimer(useStreaming ? OCR_FIRST_BYTE_TIMEOUT_MS : 90000);
             setOcrOverlay(true, title, statusText);
 
             const reqStart = Date.now();
@@ -3243,7 +3297,7 @@
                     : `קולט נתונים מהקבלה...`;
                   setOcrOverlay(true, title, sub);
                 }
-              });
+              }, { useStreaming });
               if (!isPrimaryModel) usedFallbackModel = modelName;
               break;
             } catch (err) {
@@ -3251,7 +3305,14 @@
               lastErr = err;
               const elapsedSec = Math.max(1, Math.round((Date.now() - reqStart) / 1000));
               const reasonHe = describeGeminiErrorHe(err);
-              appendOcrLog(`${kObj.label} • ${modelName}: ${reasonHe} (${elapsedSec} שנ')`);
+              appendOcrLog(`${kObj.label} • ${modelName}${modeLabel}: ${reasonHe} (${elapsedSec} שנ')`);
+
+              // גיבוי אוטומטי לבקשה רגילה (ללא Streaming) אם רשת סלולרית חוסמת/קוטעת SSE
+              if (useStreaming && (err.timedOut || err.emptyStream || (err.networkError && navigator.onLine))) {
+                useStreaming = false;
+                appendOcrLog(`מנסה שוב בבקשה רגילה (ללא Streaming) עבור ${modelName}...`);
+                continue;
+              }
 
               if (err.networkError) {
                 throw err;
@@ -3265,6 +3326,7 @@
               if (err.authError) {
                 disabledKeys.add(kObj.key);
                 keyIdx++;
+                useStreaming = true;
                 if (keyIdx < usableKeys.length) {
                   appendOcrLog(`עובר למפתח גיבוי (${usableKeys[keyIdx].label}) בגלל מפתח לא תקין`);
                 }
@@ -3273,6 +3335,7 @@
 
               if (err.quotaError) {
                 keyIdx++;
+                useStreaming = true;
                 if (keyIdx < usableKeys.length) {
                   appendOcrLog(`עובר למפתח גיבוי (${usableKeys[keyIdx].label}) בגלל מגבלת מכסה`);
                   await abortableSleep(500, signal);
@@ -3281,7 +3344,7 @@
               }
 
               if (err.timedOut) {
-                // כבר חיכינו 20 שניות ללא תשובה -> קופצים ישר למודל הבא בלי להיתקע שוב
+                // גם הבקשה הרגילה לא הסתיימה בזמן -> עוברים למודל הגיבוי הבא
                 if (mIdx < modelsToTry.length - 1) {
                   appendOcrLog(`עובר למודל גיבוי (${modelsToTry[mIdx + 1]})...`);
                 }
@@ -3632,7 +3695,7 @@
         }
         row.masterItemId = v;
         const m = getMasterItemById(v);
-        row.variantId = m ? autoMatchVariantForMaster(m, row.rawName) : '';
+        row.variantId = m ? autoMatchVariantForMaster(m, row.rawName, row.barcode) : '';
         const rec = v ? getLatestVariantRecordForStore(v, row.variantId, storeId) : null;
         row.prevPrice = rec ? Number(rec.price) : null;
         renderDraftRows();
@@ -4267,7 +4330,7 @@
               </div>
             </div>
             <div class="flex items-center gap-1 shrink-0">
-              <button type="button" onclick="openEditVariantModal('${masterItem.id}', '${variant.id}')" title="ערוך ברקוד/גודל" class="bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold px-2 py-1.5 rounded-lg">✎</button>
+              <button type="button" onclick="openEditVariantModal('${masterItem.id}', '${variant.id}', 'linked')" title="ערוך ברקוד/גודל" class="bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold px-2 py-1.5 rounded-lg">✎</button>
               <button type="button" onclick="deleteLinkedBarcodeVariant('${masterItem.id}', '${variant.id}')" title="מחק שיוך ברקוד" class="bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 font-bold px-2 py-1.5 rounded-lg">🗑️</button>
             </div>
           </div>`;
