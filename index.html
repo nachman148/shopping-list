@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
-  <!-- build: v1.5.3-export -->
+  <!-- build: v1.5.4-export -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#059669">
@@ -522,6 +522,27 @@
           </div>
         </div>
 
+        <!-- מדריך למשתמש (מותאם לטלפון + PDF) -->
+        <div class="bg-white rounded-2xl shadow-sm border border-emerald-200/80 overflow-hidden">
+          <button type="button" onclick="toggleSettingsSection('sec-guide')" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-emerald-50/40 transition">
+            <span class="text-sm font-extrabold text-emerald-900">📖 מדריך למשתמש</span>
+            <svg id="sec-guide-chevron" class="w-5 h-5 text-emerald-500 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div id="sec-guide-body" class="hidden border-t border-emerald-100 p-4 pt-3 space-y-2.5">
+            <p class="text-[11px] text-slate-600 leading-relaxed">
+              מדריך פשוט וברור לשימוש באפליקציה מהטלפון — כולל צילומי מסך, השוואת מחירים בבית שמש (SmartCart) וסריקת קבלות.
+            </p>
+            <div class="flex gap-2">
+              <button type="button" onclick="openUserGuideModal()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs font-extrabold py-2.5 px-3 rounded-xl shadow-sm transition">
+                📱 פתח מדריך באפליקציה
+              </button>
+              <a href="./guide.pdf" target="_blank" rel="noopener" class="bg-emerald-50 hover:bg-emerald-100 active:scale-[0.99] text-emerald-800 border border-emerald-300 text-xs font-extrabold py-2.5 px-3.5 rounded-xl transition shrink-0 flex items-center justify-center">
+                📄 PDF
+              </a>
+            </div>
+          </div>
+        </div>
+
         <!-- אזור פעולות מתקדמות (מוגן באישור כפול) -->
         <div class="bg-white rounded-2xl shadow-sm border border-rose-200 overflow-hidden">
           <button type="button" onclick="toggleSettingsSection('sec-danger')" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-rose-50/40 transition">
@@ -591,7 +612,7 @@
       doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const APP_VERSION = 'v1.5.3';
+    const APP_VERSION = 'v1.5.4';
     const SMARTCART_DEFAULT_BASE_URL = 'https://a0527182632-byte.github.io/expert-potato/data/city-11/';
     const SMARTCART_ROOT_DATA_URL = 'https://a0527182632-byte.github.io/expert-potato/data/';
     const SMARTCART_TARGET_CITY = 'בית שמש';
@@ -5116,6 +5137,190 @@
       }
       window.closeModal();
       showToast('כל הרשימה הפעילה נוקתה');
+    };
+
+    window.scrollGuideTo = (id) => {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    window.openUserGuideModal = () => {
+      const sections = [
+        {
+          id: 'ug-start',
+          chip: 'התחלה',
+          num: '1',
+          title: 'התחלה מהירה והתקנה בטלפון',
+          body: `
+            <ul class="list-disc pr-4 space-y-1.5">
+              <li><b>התחברות עם Google:</b> בכניסה הראשונה מתחברים עם המייל המורשה של נחמן או רותי — הגישה מאובטחת רק לכם.</li>
+              <li><b>הוספה למסך הבית:</b> באנדרואיד (Chrome) תפריט 3 הנקודות ← <b>הוסף למסך הבית</b>. באייפון (Safari) כפתור השיתוף ← <b>הוסף למסך הבית</b>.</li>
+              <li><b>כינוי במכשיר:</b> בהגדרות ← <b>חשבון וזהות</b> בוחרים <b>נחמן</b> או <b>רותי</b> כדי שההתראות בסופר יציגו מי נמצא בקנייה.</li>
+              <li><b>סנכרון חי ואופליין:</b> כל סימון מתעדכן מיד אצל בן/בת הזוג, ועובד גם בלי קליטה בסופר.</li>
+            </ul>`
+        },
+        {
+          id: 'ug-active',
+          chip: 'אני בסופר',
+          num: '2',
+          title: 'מסך "אני בסופר" — בזמן הקנייה',
+          img: './guide-assets/01_active_list.png',
+          caption: 'המסך הראשי בזמן קנייה פעילה',
+          body: `
+            <ul class="list-disc pr-4 space-y-1.5">
+              <li><b>מצב "אני בסופר":</b> לוחצים <b>הפעל</b> ובוחרים סופר. אצל בן/בת הזוג מופיע פס ירוק חי — ואם מוסיפים מוצר תוך כדי, הטלפון שלכם <b>מצפצף ומתריע מיד</b>!</li>
+              <li><b>המלצת סופר חכמה:</b> מחשבת איפה הסל הכי זול היום (כולל כמויות) עם כפתור <b>📊 השוואה מלאה</b>.</li>
+              <li><b>סימון, כמות וחד-פעמי:</b> לוחצים על מוצר לסימון V, על <b>✎</b> לכמות/הערה, ועל <b>+ פריט חד-פעמי</b> לפריט שלא במאגר.</li>
+              <li><b>✅ סיימתי קנייה:</b> מוחק רק מה שסומן ב-V, משאיר מה שלא נקנה לפעם הבאה, ויש כפתור <b>↩️ שחזר</b> (עד 48 שעות) אם לחצתם בטעות.</li>
+            </ul>`
+        },
+        {
+          id: 'ug-compare',
+          chip: 'מחירים ומבצעים',
+          num: '3',
+          title: 'השוואת מחיר למוצר ומבצעי כמות',
+          img: './guide-assets/02b_price_compare_promo.png',
+          caption: 'חלון ההשוואה — כולל תגית מבצע כמות',
+          body: `
+            <ul class="list-disc pr-4 space-y-1.5">
+              <li>לוחצים על שורת <b>"הכי זול"</b> מתחת לכל מוצר כדי לראות את כל הסופרים מהזול ליקר (<b>🏆</b> מסמן את הזול ביותר).</li>
+              <li><b>מבצעי כמות (כמו 2 ב-₪20):</b> ההשוואה היא לפי <b>המחיר הרגיל ליחידה</b> כדי לא להטעות אם צריכים רק אחד — והמבצע מוצג בתגית כחולה <b>🏷️ 2 ב-₪20</b>.</li>
+              <li>מתחת לכל שורה רואים את תאריך העדכון והאם המחיר הגיע מ-<b>SmartCart</b> או מקבלה.</li>
+            </ul>`
+        },
+        {
+          id: 'ug-variants',
+          chip: 'מותגים ויחס',
+          num: '4',
+          title: 'מותגים, גדלים ונרמול ("יחס")',
+          img: './guide-assets/04_edit_product_variants.png',
+          caption: 'ניהול מותגים וגדלים תחת "חלב"',
+          body: `
+            <ul class="list-disc pr-4 space-y-1.5">
+              <li>תחת מוצר אחד (כמו <b>חלב</b>) אפשר לשייך כמה חברות וגדלים מאחורי הקלעים (תנובה 1 ל', טרה 2 ל' וכו') דרך <b>⋮</b> ב"בניית רשימה".</li>
+              <li><b>איך עובד "יחס":</b> ל-1 ליטר נותנים <b>יחס 1</b>, ול-2 ליטר <b>יחס 2</b>. האפליקציה מחשבת אוטומטית את המחיר לליטר ומשווה בהוגנות — ועדכון היחס משנה מיד את כל ההשוואות!</li>
+            </ul>`
+        },
+        {
+          id: 'ug-build',
+          chip: 'בניית רשימה',
+          num: '5',
+          title: 'מסך "בניית רשימה"',
+          img: './guide-assets/03_build_list.png',
+          caption: 'חיפוש מהיר, הוספה מהירה וקטגוריות באקורדיון',
+          body: `
+            <ul class="list-disc pr-4 space-y-1.5">
+              <li><b>חיפוש מהיר:</b> מקלידים חלק משם המוצר, מסמנים V — והחיפוש <b>מתנקה לבד</b> למוצר הבא.</li>
+              <li><b>⚡ הוספה מהירה (נפוצים אצלנו):</b> המוצרים שאתם קונים הכי הרבה מופיעים למעלה להוספה בלחיצה אחת, וגם עולים לראש כל קטגוריה.</li>
+              <li><b>+ מוצר / קטגוריה:</b> להוספת מוצרים חדשים למאגר הקבוע; כפתור <b>⋮</b> לעריכת שם, מותגים וברקודים.</li>
+            </ul>`
+        },
+        {
+          id: 'ug-smartcart',
+          chip: 'SmartCart',
+          num: '6',
+          title: 'מחירי בית שמש (SmartCart) וברקודים',
+          img: './guide-assets/05_scan_and_smartcart.png',
+          caption: 'לשונית "סריקת קבלות" וכרטיס SmartCart',
+          body: `
+            <ul class="list-disc pr-4 space-y-1.5">
+              <li><b>צעד 1 — 🔗 שייך ברקודים:</b> בוחרים מוצר, מחפשים בעברית בקטלוג בית שמש ולוחצים <b>+ שייך</b>.</li>
+              <li><b>צעד 2 — 🔄 משוך מחירים עכשיו:</b> מאמת <b>בית שמש</b> ומעדכן מחירים מ-<b>אושר עד, יש חסד, KT ושפע ברכה</b> (תגית <b>SmartCart</b>). מחיר חדש יותר מקבלה לעולם לא נדרס!</li>
+              <li><b>🏷️ X ברקודים ▾:</b> לחיצה על התגית פותחת רשימת כל הברקודים המשויכים עם חיפוש, עריכה (<b>✎</b>) ומחיקה (<b>🗑️</b>).</li>
+            </ul>`
+        },
+        {
+          id: 'ug-barcodes',
+          chip: 'ברקודים',
+          num: '7',
+          title: 'צפייה ועריכה של ברקודים משויכים',
+          img: './guide-assets/07_linked_barcodes.png',
+          caption: 'חלון "ברקודים משויכים" — חיפוש, עריכה ומחיקה',
+          body: `
+            <p>בחלון שנפתח בלחיצה על <b>🏷️ X ברקודים ▾</b> אפשר לחפש לפי שם מוצר, מותג או מספר ברקוד, לערוך גודל/יחס/ברקוד בלחיצה על <b>✎</b> (עם חזרה ישירה לרשימה), או למחוק שיוך מיותר ב-<b>🗑️</b>.</p>`
+        },
+        {
+          id: 'ug-scan',
+          chip: 'סריקת קבלות',
+          num: '8',
+          title: 'סריקת קבלות חכמה',
+          img: './guide-assets/06_receipt_verify.png',
+          caption: 'מסך אימות שורות מהקבלה',
+          body: `
+            <ul class="list-disc pr-4 space-y-1.5">
+              <li>לוחצים <b>📸 צלם קבלה</b> או <b>🖼️ העלה מהגלריה</b> — הפענוח מתחיל אוטומטית ומזהה סופר, תאריך, מחיר ליח'/לק"ג, פיקדון בקבוקים וברקודים (כולל גיבוי אוטומטי לקבלות ארוכות ב-4G+).</li>
+              <li><b>דילוג חכם:</b> מוצרים שכבר בברקוד או ללא שינוי מחיר מדולגים אוטומטית. אם מופיע ברקוד חדש — הוא נלמד לבד (<b>✨ נלמד ברקוד</b>)!</li>
+              <li><b>מותג/גודל חדש עם ברקוד שונה</b> לא מדולג כדי שתוכלו לשמור גם אותו בלי לדרוס את הישן.</li>
+              <li>אפשר לערוך ברקוד ידנית בכל שורה, ללחוץ <b>+ הוסף שורה שפוספסה</b> (פותח קודם שורות שדולגו), וללחוץ <b>💾 שמור מחירים</b>. הטיוטה נשמרת גם אם יוצאים מהאפליקציה!</li>
+            </ul>`
+        },
+        {
+          id: 'ug-settings',
+          chip: 'הגדרות',
+          num: '9',
+          title: 'הגדרות וסופרים',
+          img: './guide-assets/08_settings.png',
+          caption: 'לשונית "הגדרות וסופרים" ותווית הגרסה בתחתית',
+          body: `
+            <ul class="list-disc pr-4 space-y-1.5">
+              <li><b>👤 חשבון וזהות:</b> חשבון Google המחובר ובחירת כינוי (<b>נחמן / רותי</b>).</li>
+              <li><b>🏪 ניהול סופרים:</b> הוספה ומחיקה של סופרים.</li>
+              <li><b>🔑 מפתחות Gemini API בענן:</b> מפתחות הסריקה של נחמן ורותי עם גיבוי אוטומטי בעומס וכפתור <b>בדוק מפתחות</b>.</li>
+              <li><b>🔔 התראות וצלילים:</b> אישור התראות דפדפן ובדיקת צפצוף.</li>
+              <li><b>📖 מדריך למשתמש ו-⚠️ פעולות מתקדמות:</b> פתיחת המדריך או ה-PDF בכל זמן, וניקוי רשימה מוגן באישור כפול. בתחתית המסך מופיעה תווית הגרסה (<b>${esc(APP_VERSION)}</b>).</li>
+            </ul>`
+        }
+      ];
+
+      const chipsHtml = sections.map(s => `
+        <button type="button" onclick="scrollGuideTo('${s.id}')" class="shrink-0 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold px-2.5 py-1 rounded-full transition">
+          ${esc(s.chip)}
+        </button>`).join('');
+
+      const cardsHtml = sections.map(s => `
+        <div id="${s.id}" class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5 scroll-mt-2">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-emerald-600 text-white text-xs font-black flex items-center justify-center shrink-0">${s.num}</span>
+            <h4 class="text-sm font-extrabold text-slate-900 leading-snug">${esc(s.title)}</h4>
+          </div>
+          ${s.img ? `
+            <div class="flex flex-col items-center gap-1 pt-0.5">
+              <div class="w-56 max-w-full bg-slate-900 rounded-[20px] p-1.5 shadow-md">
+                <img src="${s.img}" alt="${esc(s.caption || s.title)}" loading="lazy" class="w-full rounded-[14px] bg-white block">
+              </div>
+              ${s.caption ? `<div class="text-[10px] font-bold text-slate-500 text-center">${esc(s.caption)}</div>` : ''}
+            </div>` : ''}
+          <div class="text-xs text-slate-700 leading-relaxed">${s.body}</div>
+        </div>`).join('');
+
+      window.openModal(`📖 מדריך למשתמש (${APP_VERSION})`, `
+        <div class="space-y-3">
+          <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-2xl p-3.5 space-y-2">
+            <div class="text-xs font-semibold text-emerald-50 leading-relaxed">
+              מדריך פשוט וברור לשימוש מהטלפון — סנכרון חי, השוואת מחירים בבית שמש וסריקת קבלות.
+            </div>
+            <a href="./guide.pdf" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 bg-white/20 hover:bg-white/30 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-xl transition">
+              📄 פתח / הורד גרסת PDF לפלאפון
+            </a>
+          </div>
+
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+            ${chipsHtml}
+          </div>
+
+          <div class="space-y-3">
+            ${cardsHtml}
+          </div>
+
+          <div class="pt-1 flex gap-2">
+            <a href="./guide.pdf" target="_blank" rel="noopener" class="flex-1 text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-extrabold py-2.5 px-3 rounded-xl transition">
+              📄 הורד PDF
+            </a>
+            <button type="button" onclick="closeModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold py-2.5 px-3 rounded-xl transition">
+              סגור
+            </button>
+          </div>
+        </div>
+      `);
     };
 
     function renderSettingsTab() {
